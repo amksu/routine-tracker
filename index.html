@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Routine Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class'
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    .routine-done {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+    .dark .routine-done {
+      color: #64748b;
+    }
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .toast-enter {
+      animation: slideUp 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+  <main class="mx-auto max-w-xl px-4 py-8 sm:py-12">
+    <!-- 1. Header, Theme Toggle & Visual Progress Bar -->
+    <header class="mb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Daily Routine Tracker</h1>
+          <p id="today-label" class="mt-0.5 text-sm text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div
+            id="progress-badge"
+            class="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800"
+          >
+            0 of 0 done
+          </div>
+          <!-- NEW in Step 8: Dark Mode Toggle -->
+          <button
+            id="theme-toggle-btn"
+            type="button"
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode"
+            class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:bg-slate-900 dark:text-amber-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+          ></button>
+        </div>
+      </div>
+
+      <!-- Visual Progress Bar -->
+      <div class="mt-3.5">
+        <div class="mb-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>Today's progress</span>
+          <span id="progress-percent" class="font-semibold text-slate-700 dark:text-slate-200">0%</span>
+        </div>
+        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+          <div
+            id="progress-bar-fill"
+            class="h-full rounded-full bg-indigo-600 transition-all duration-300 ease-out"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. Due-Date Reminder Banner -->
+    <section
+      id="reminder-banner"
+      aria-live="polite"
+      class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 shadow-sm ring-1 transition"
+    >
+      <div class="flex items-start gap-3">
+        <div id="reminder-icon" class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"></div>
+        <div>
+          <p id="reminder-title" class="text-sm font-semibold"></p>
+          <p id="reminder-subtitle" class="mt-0.5 text-xs"></p>
+        </div>
+      </div>
+      <button
+        id="focus-due-btn"
+        type="button"
+        class="hidden rounded-xl px-3 py-1.5 text-xs font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-1"
+      >
+        Show Due Only
+      </button>
+    </section>
+
+    <!-- 3. Weekly Upcoming Tasks Overview (Non-Daily Only, Count per Day) -->
+    <section
+      aria-label="Weekly upcoming tasks"
+      class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+    >
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            This Week (Non-Daily)
+          </h2>
+          <span
+            id="weekly-total-badge"
+            class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            0 upcoming
+          </span>
+        </div>
+        <button
+          id="clear-day-filter-btn"
+          type="button"
+          class="hidden text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+        >
+          Clear day filter
+        </button>
+      </div>
+      <div id="weekly-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+    </section>
+
+    <!-- 4. Add Routine Form -->
+    <section class="mb-6 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800 sm:p-5">
+      <form id="routine-form" class="flex flex-col gap-3" novalidate>
+        <div>
+          <label for="routine-title" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            Routine or Task
+          </label>
+          <input
+            id="routine-title"
+            type="text"
+            placeholder="e.g., Morning walk or Quarterly budget review"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder-slate-500"
+            required
+          />
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label for="routine-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Due Date
+            </label>
+            <input
+              id="routine-date"
+              type="date"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label for="routine-time" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Reminder Time <span class="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
+            </label>
+            <input
+              id="routine-time"
+              type="time"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div>
+            <label for="routine-category" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Category
+            </label>
+            <select
+              id="routine-category"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+              <option value="personal" selected>Personal</option>
+              <option value="health">Health</option>
+              <option value="work">Work</option>
+              <option value="finance">Finance</option>
+              <option value="home">Home</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="routine-priority" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Priority
+            </label>
+            <select
+              id="routine-priority"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+              <option value="low">Low</option>
+              <option value="med" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="routine-repeat" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Repeat
+            </label>
+            <select
+              id="routine-repeat"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+              <option value="none">Does not repeat</option>
+              <option value="daily" selected>Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly (3 mos)</option>
+              <option value="yearly">Yearly</option>
+              <option value="custom">Custom...</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom Interval Picker -->
+        <div
+          id="custom-repeat-row"
+          class="hidden flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 dark:bg-slate-800/70 dark:ring-slate-700"
+        >
+          <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Repeat every</span>
+          <input
+            id="routine-custom-every"
+            type="number"
+            min="1"
+            max="365"
+            value="4"
+            aria-label="Custom repeat interval number"
+            class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          />
+          <select
+            id="routine-custom-unit"
+            aria-label="Custom repeat interval unit"
+            class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="days">days</option>
+            <option value="weeks">weeks</option>
+            <option value="months" selected>months</option>
+            <option value="years">years</option>
+          </select>
+          <span class="text-xs text-slate-400 dark:text-slate-500">(e.g., 4 months, 6 months, 2 weeks)</span>
+        </div>
+
+        <div>
+          <label for="routine-notes" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+            Notes <span class="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
+          </label>
+          <textarea
+            id="routine-notes"
+            rows="2"
+            placeholder="Add extra details, links, or reminders for this item..."
+            class="w-full resize-y rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder-slate-500"
+          ></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+          <p id="form-error" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
+            Please enter a routine name first.
+          </p>
+
+          <button
+            type="submit"
+            class="ml-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+            </svg>
+            Add Routine
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 5. Routine List with Search, Category Filter & Tabs -->
+    <section aria-label="Your routines" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+        <div class="flex items-center gap-2">
+          <h2 id="list-heading" class="text-sm font-semibold text-slate-700 dark:text-slate-200">Your Routines</h2>
+          <span id="save-status" class="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            Saved
+          </span>
+          <span id="sort-hint" class="hidden text-xs text-slate-400 dark:text-slate-500 sm:inline">· By urgency</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="category-filter"
+            aria-label="Filter by category"
+            class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          >
+            <option value="all">All categories</option>
+            <option value="personal">Personal</option>
+            <option value="health">Health</option>
+            <option value="work">Work</option>
+            <option value="finance">Finance</option>
+            <option value="home">Home</option>
+          </select>
+
+          <div id="filter-tabs" role="tablist" aria-label="Filter routines" class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-medium dark:bg-slate-800">
+            <button type="button" role="tab" data-filter="all" class="filter-tab rounded-lg px-2.5 py-1 transition">All</button>
+            <button type="button" role="tab" data-filter="daily" class="filter-tab rounded-lg px-2.5 py-1 transition">Daily</button>
+            <button type="button" role="tab" data-filter="completed" class="filter-tab rounded-lg px-2.5 py-1 transition">Completed</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- NEW in Step 8: Live Search Bar -->
+      <div class="border-b border-slate-100 px-5 py-2.5 dark:border-slate-800">
+        <div class="relative flex items-center">
+          <svg class="pointer-events-none absolute left-3 h-4 w-4 text-slate-400 dark:text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+          </svg>
+          <input
+            id="routine-search"
+            type="text"
+            placeholder="Search routines or notes..."
+            aria-label="Search routines or notes"
+            class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-9 pr-8 text-xs text-slate-800 placeholder-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-800"
+          />
+          <button
+            id="clear-search-btn"
+            type="button"
+            aria-label="Clear search"
+            class="absolute right-2 hidden rounded-md p-1 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <ul id="routine-list" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
+
+      <div id="empty-state" class="hidden px-6 py-10 text-center">
+        <p id="empty-title" class="text-sm font-medium text-slate-600 dark:text-slate-300">No routines yet.</p>
+        <p id="empty-subtitle" class="mt-1 text-xs text-slate-400 dark:text-slate-500">Add your first daily routine above to get started.</p>
+      </div>
+    </section>
+
+    <!-- 6. JSON Backup & Restore Footer -->
+    <footer class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+      <div>
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Backup &amp; Restore</p>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">Export your routines as a JSON file or import a saved backup.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="export-json-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z" />
+            <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
+          </svg>
+          Export JSON
+        </button>
+        <button
+          id="import-json-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800/60 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M9.25 13.25a.75.75 0 001.5 0V4.636l2.955 3.129a.75.75 0 001.09-1.03l-4.25-4.5a.75.75 0 00-1.09 0l-4.25 4.5a.75.75 0 101.09 1.03L9.25 4.636v8.614z" />
+            <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
+          </svg>
+          Import JSON
+        </button>
+        <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </footer>
+  </main>
+
+  <!-- Live Time-Triggered Reminder Card -->
+  <div
+    id="live-alert-card"
+    role="alert"
+    class="fixed bottom-5 left-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-white p-4 shadow-xl ring-1 ring-amber-300 dark:bg-slate-900 dark:ring-amber-700 sm:left-auto"
+  >
+    <div class="flex items-start gap-3">
+      <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 00.515 1.076 32.91 32.91 0 003.256.508 3.5 3.5 0 006.972 0 32.903 32.903 0 003.256-.508.75.75 0 00.515-1.076A11.448 11.448 0 0116 8a6 6 0 00-6-6zM8.05 14.943a33.54 33.54 0 003.9 0 2 2 0 01-3.9 0z" clip-rule="evenodd" />
+        </svg>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">Time Reminder</p>
+        <p id="live-alert-title" class="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white"></p>
+        <p id="live-alert-time" class="mt-0.5 text-xs text-slate-500 dark:text-slate-400"></p>
+        <div class="mt-3 flex items-center gap-2">
+          <button
+            id="live-alert-done-btn"
+            type="button"
+            class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-700"
+          >
+            Mark Done
+          </button>
+          <button
+            id="live-alert-dismiss-btn"
+            type="button"
+            class="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+          >
+            Dismiss
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Page Reminder Toast -->
+  <div
+    id="reminder-toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 right-5 z-40 hidden max-w-sm items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg dark:bg-slate-800 dark:ring-1 dark:ring-slate-700"
+  >
+    <span id="toast-message"></span>
+    <button
+      id="toast-undo-btn"
+      type="button"
+      class="hidden shrink-0 rounded-lg bg-white/15 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-white/25 focus:outline-none focus:ring-2 focus:ring-white/40"
+    >
+      Undo
+    </button>
+  </div>
+
+  <script>
+    // --- Theme Helpers (NEW in Step 8) ---
+    const THEME_STORAGE_KEY = 'daily_routine_tracker_theme';
+
+    function loadTheme() {
+      try {
+        return localStorage.getItem(THEME_STORAGE_KEY) || 'light';
+      } catch (err) {
+        return 'light';
+      }
+    }
+
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      themeToggleBtn.innerHTML = isDark
+        ? '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 2a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 2zM10 15a.75.75 0 01.75.75v1.5a.75.75 0 01-1.5 0v-1.5A.75.75 0 0110 15zM10 7a3 3 0 100 6 3 3 0 000-6zM15.657 5.404a.75.75 0 10-1.06-1.06l-1.061 1.06a.75.75 0 001.06 1.06l1.06-1.06zM6.464 14.596a.75.75 0 10-1.06-1.06l-1.06 1.06a.75.75 0 001.06 1.06l1.06-1.06zM18 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 0118 10zM5 10a.75.75 0 01-.75.75h-1.5a.75.75 0 010-1.5h1.5A.75.75 0 015 10zM14.596 15.657a.75.75 0 001.06-1.06l-1.06-1.061a.75.75 0 10-1.06 1.06l1.06 1.06zM5.404 6.464a.75.75 0 001.06-1.06l-1.06-1.06a.75.75 0 10-1.061 1.06l1.06 1.06z" /></svg>'
+        : '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M7.455 2.004a.75.75 0 01.26.77 7 7 0 009.958 7.967.75.75 0 011.067.853A8.5 8.5 0 116.647 1.921a.75.75 0 01.808.083z" clip-rule="evenodd" /></svg>';
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, theme);
+      } catch (err) {
+        // Ignore storage errors
+      }
+    }
+
+    // --- Date & Time Helpers ---
+    function toISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseISOToLocalMidnight(isoDate) {
+      const [year, month, day] = isoDate.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function getOffsetDateISO(dayOffset, baseISO) {
+      const d = baseISO ? parseISOToLocalMidnight(baseISO) : new Date();
+      d.setDate(d.getDate() + dayOffset);
+      return toISODate(d);
+    }
+
+    function addMonthsClamped(baseISO, monthsToAdd) {
+      const d = parseISOToLocalMidnight(baseISO);
+      const originalDay = d.getDate();
+      d.setDate(1);
+      d.setMonth(d.getMonth() + monthsToAdd);
+      const lastDayOfTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      d.setDate(Math.min(originalDay, lastDayOfTargetMonth));
+      return toISODate(d);
+    }
+
+    function formatDisplayDate(isoDate) {
+      if (!isoDate) return 'No due date';
+      return parseISOToLocalMidnight(isoDate).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function formatShortDate(isoDate) {
+      if (!isoDate) return '';
+      return parseISOToLocalMidnight(isoDate).toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric'
+      });
+    }
+
+    function formatDisplayTime(timeStr) {
+      if (!timeStr) return '';
+      const [hStr, mStr] = timeStr.split(':');
+      const h = Number(hStr);
+      const m = Number(mStr);
+      if (Number.isNaN(h) || Number.isNaN(m)) return '';
+      const period = h >= 12 ? 'PM' : 'AM';
+      const hour12 = h % 12 || 12;
+      return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    function getCurrentTimeHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // --- Repeat Frequency Helpers ---
+    function isRepeating(item) {
+      return item.repeatType && item.repeatType !== 'none';
+    }
+
+    function isDailyRepeat(item) {
+      if (item.repeatType === 'daily') return true;
+      if (item.repeatType === 'custom' && Number(item.customEvery) === 1 && item.customUnit === 'days') {
+        return true;
+      }
+      return false;
+    }
+
+    function getRepeatLabel(item) {
+      switch (item.repeatType) {
+        case 'daily':
+          return 'Daily';
+        case 'weekly':
+          return 'Weekly';
+        case 'monthly':
+          return 'Monthly';
+        case 'quarterly':
+          return 'Quarterly';
+        case 'yearly':
+          return 'Yearly';
+        case 'custom': {
+          const n = Math.max(1, Number(item.customEvery) || 1);
+          const unit = item.customUnit || 'months';
+          if (unit === 'months' && n === 3) return 'Quarterly';
+          if (unit === 'months' && n === 1) return 'Monthly';
+          if (unit === 'weeks' && n === 1) return 'Weekly';
+          if (unit === 'days' && n === 1) return 'Daily';
+          if (unit === 'years' && n === 1) return 'Yearly';
+          const shortUnits = {
+            days: n === 1 ? 'day' : 'days',
+            weeks: n === 1 ? 'wk' : 'wks',
+            months: n === 1 ? 'mo' : 'mos',
+            years: n === 1 ? 'yr' : 'yrs'
+          };
+          return `Every ${n} ${shortUnits[unit] || unit}`;
+        }
+        default:
+          return '';
+      }
+    }
+
+    function getRepeatBadgeStyle(item) {
+      if (item.repeatType === 'daily') {
+        return 'bg-indigo-50 text-indigo-700 ring-indigo-200/80 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800';
+      }
+      if (item.repeatType === 'quarterly' || item.repeatType === 'custom') {
+        return 'bg-violet-50 text-violet-700 ring-violet-200/80 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-800';
+      }
+      return 'bg-teal-50 text-teal-700 ring-teal-200/80 dark:bg-teal-950/70 dark:text-teal-300 dark:ring-teal-800';
+    }
+
+    function getNextDueDate(item) {
+      const base = item.dueDate && item.dueDate > todayISO ? item.dueDate : todayISO;
+      switch (item.repeatType) {
+        case 'daily':
+          return getOffsetDateISO(1, base);
+        case 'weekly':
+          return getOffsetDateISO(7, base);
+        case 'monthly':
+          return addMonthsClamped(base, 1);
+        case 'quarterly':
+          return addMonthsClamped(base, 3);
+        case 'yearly':
+          return addMonthsClamped(base, 12);
+        case 'custom': {
+          const n = Math.max(1, Number(item.customEvery) || 1);
+          const unit = item.customUnit || 'months';
+          if (unit === 'days') return getOffsetDateISO(n, base);
+          if (unit === 'weeks') return getOffsetDateISO(n * 7, base);
+          if (unit === 'months') return addMonthsClamped(base, n);
+          if (unit === 'years') return addMonthsClamped(base, n * 12);
+          return getOffsetDateISO(1, base);
+        }
+        default:
+          return item.dueDate;
+      }
+    }
+
+    const CATEGORY_META = {
+      personal: { label: 'Personal', badgeClass: 'bg-slate-100 text-slate-600 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700' },
+      health: { label: 'Health', badgeClass: 'bg-emerald-50 text-emerald-700 ring-emerald-200/80 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800' },
+      work: { label: 'Work', badgeClass: 'bg-blue-50 text-blue-700 ring-blue-200/80 dark:bg-blue-950/70 dark:text-blue-300 dark:ring-blue-800' },
+      finance: { label: 'Finance', badgeClass: 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800' },
+      home: { label: 'Home', badgeClass: 'bg-orange-50 text-orange-700 ring-orange-200/80 dark:bg-orange-950/70 dark:text-orange-300 dark:ring-orange-800' }
+    };
+
+    function getCategoryMeta(category) {
+      return CATEGORY_META[category] || CATEGORY_META.personal;
+    }
+
+    const PRIORITY_META = {
+      high: {
+        rank: 0,
+        label: 'High',
+        badgeClass: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-800',
+        flagColor: 'text-rose-500 dark:text-rose-400'
+      },
+      med: {
+        rank: 1,
+        label: 'Med',
+        badgeClass: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800',
+        flagColor: 'text-amber-500 dark:text-amber-400'
+      },
+      low: {
+        rank: 2,
+        label: 'Low',
+        badgeClass: 'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
+        flagColor: 'text-slate-400 dark:text-slate-500'
+      }
+    };
+
+    function getPriorityMeta(priority) {
+      return PRIORITY_META[priority] || PRIORITY_META.med;
+    }
+
+    // --- 1. Local Storage Persistence ---
+    // Future upgrade: swap loadRoutines() and saveRoutines() below to use Firebase Firestore.
+    const STORAGE_KEY = 'daily_routine_tracker_data';
+    const todayISO = getOffsetDateISO(0);
+    const tomorrowISO = getOffsetDateISO(1);
+
+    function getDefaultRoutines() {
+      return [];
+    }
+
+    function migrateItem(item, index) {
+      const repeatType = item.repeatType || (item.repeatDaily ? 'daily' : 'none');
+      return {
+        id: Number(item.id) || index + 1,
+        title: String(item.title || 'Untitled routine'),
+        dueDate: typeof item.dueDate === 'string' ? item.dueDate : '',
+        reminderTime: typeof item.reminderTime === 'string' ? item.reminderTime : '',
+        category: CATEGORY_META[item.category] ? item.category : 'personal',
+        priority: PRIORITY_META[item.priority] ? item.priority : 'med',
+        notes: typeof item.notes === 'string' ? item.notes : '',
+        completed: Boolean(item.completed),
+        repeatType,
+        customEvery: Math.max(1, Number(item.customEvery) || 4),
+        customUnit: ['days', 'weeks', 'months', 'years'].includes(item.customUnit)
+          ? item.customUnit
+          : 'months',
+        streak: Math.max(0, Number(item.streak) || 0),
+        lastCompletedDate: typeof item.lastCompletedDate === 'string' ? item.lastCompletedDate : null
+      };
+    }
+
+    function loadRoutines() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return getDefaultRoutines();
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.map(migrateItem);
+        }
+      } catch (err) {
+        // Fallback to default in-memory routines if storage is blocked
+      }
+      return getDefaultRoutines();
+    }
+
+    function saveRoutines() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(routines));
+        saveStatus.innerHTML =
+          '<span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Saved';
+      } catch (err) {
+        saveStatus.innerHTML =
+          '<span class="h-1.5 w-1.5 rounded-full bg-slate-300"></span> Session';
+      }
+    }
+
+    function getDueStatus(item) {
+      if (item.completed) {
+        return {
+          key: 'done',
+          priority: 4,
+          label: 'Done',
+          badgeClass: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800'
+        };
+      }
+      if (isRepeating(item) && item.lastCompletedDate === todayISO && item.dueDate > todayISO) {
+        const nextText = item.dueDate === tomorrowISO ? 'Tomorrow' : formatShortDate(item.dueDate);
+        return {
+          key: 'done-today',
+          priority: 3,
+          label: `Done today · Next: ${nextText}`,
+          badgeClass: 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950/70 dark:text-emerald-300 dark:ring-emerald-800'
+        };
+      }
+      if (!item.dueDate) {
+        return {
+          key: 'none',
+          priority: 3,
+          label: '',
+          badgeClass: ''
+        };
+      }
+
+      const todayMidnight = parseISOToLocalMidnight(todayISO);
+      const dueMidnight = parseISOToLocalMidnight(item.dueDate);
+      const diffDays = Math.round((dueMidnight - todayMidnight) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        const daysLate = Math.abs(diffDays);
+        return {
+          key: 'overdue',
+          priority: 0,
+          label: daysLate === 1 ? 'Overdue · 1 day' : `Overdue · ${daysLate} days`,
+          badgeClass: 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950/70 dark:text-rose-300 dark:ring-rose-800'
+        };
+      }
+      if (diffDays === 0) {
+        return {
+          key: 'today',
+          priority: 1,
+          label: 'Due Today',
+          badgeClass: 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800'
+        };
+      }
+      return {
+        key: 'upcoming',
+        priority: 2,
+        label: diffDays === 1 ? 'Tomorrow' : `In ${diffDays} days`,
+        badgeClass: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/70 dark:text-sky-300 dark:ring-sky-800'
+      };
+    }
+
+    // --- 2. App State ---
+    let currentTheme = loadTheme();
+    let routines = loadRoutines();
+    let nextId = routines.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+    let activeFilter = 'all';
+    let activeCategory = 'all';
+    let searchQuery = ''; // NEW in Step 8
+    let focusDueOnly = false;
+    let selectedWeekDayISO = null;
+    let editingId = null;
+    let toastTimer = null;
+    let undoCallback = null;
+    let dismissedAlertIds = new Set();
+    let activeAlertRoutineId = null;
+    let reminderIntervalId = null;
+
+    // --- 3. DOM References ---
+    const todayLabel = document.getElementById('today-label');
+    const progressBadge = document.getElementById('progress-badge');
+    const themeToggleBtn = document.getElementById('theme-toggle-btn');
+    const progressPercent = document.getElementById('progress-percent');
+    const progressBarFill = document.getElementById('progress-bar-fill');
+    const reminderBanner = document.getElementById('reminder-banner');
+    const reminderIcon = document.getElementById('reminder-icon');
+    const reminderTitle = document.getElementById('reminder-title');
+    const reminderSubtitle = document.getElementById('reminder-subtitle');
+    const focusDueBtn = document.getElementById('focus-due-btn');
+    const weeklyTotalBadge = document.getElementById('weekly-total-badge');
+    const clearDayFilterBtn = document.getElementById('clear-day-filter-btn');
+    const weeklyGrid = document.getElementById('weekly-grid');
+    const routineForm = document.getElementById('routine-form');
+    const titleInput = document.getElementById('routine-title');
+    const dateInput = document.getElementById('routine-date');
+    const timeInput = document.getElementById('routine-time');
+    const categoryInput = document.getElementById('routine-category');
+    const priorityInput = document.getElementById('routine-priority');
+    const repeatInput = document.getElementById('routine-repeat');
+    const customRepeatRow = document.getElementById('custom-repeat-row');
+    const customEveryInput = document.getElementById('routine-custom-every');
+    const customUnitInput = document.getElementById('routine-custom-unit');
+    const notesInput = document.getElementById('routine-notes');
+    const formError = document.getElementById('form-error');
+    const listHeading = document.getElementById('list-heading');
+    const saveStatus = document.getElementById('save-status');
+    const categoryFilter = document.getElementById('category-filter');
+    const filterTabs = document.getElementById('filter-tabs');
+    const routineSearch = document.getElementById('routine-search');
+    const clearSearchBtn = document.getElementById('clear-search-btn');
+    const routineList = document.getElementById('routine-list');
+    const emptyState = document.getElementById('empty-state');
+    const emptyTitle = document.getElementById('empty-title');
+    const emptySubtitle = document.getElementById('empty-subtitle');
+    const exportJsonBtn = document.getElementById('export-json-btn');
+    const importJsonBtn = document.getElementById('import-json-btn');
+    const importJsonInput = document.getElementById('import-json-input');
+    const reminderToast = document.getElementById('reminder-toast');
+    const toastMessage = document.getElementById('toast-message');
+    const toastUndoBtn = document.getElementById('toast-undo-btn');
+    const liveAlertCard = document.getElementById('live-alert-card');
+    const liveAlertTitle = document.getElementById('live-alert-title');
+    const liveAlertTime = document.getElementById('live-alert-time');
+    const liveAlertDoneBtn = document.getElementById('live-alert-done-btn');
+    const liveAlertDismissBtn = document.getElementById('live-alert-dismiss-btn');
+
+    todayLabel.textContent = new Date().toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric'
+    });
+    dateInput.value = todayISO;
+
+    function syncAddFormCustomRow() {
+      if (repeatInput.value === 'custom') {
+        customRepeatRow.classList.remove('hidden');
+        customRepeatRow.classList.add('flex');
+      } else {
+        customRepeatRow.classList.add('hidden');
+        customRepeatRow.classList.remove('flex');
+      }
+    }
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function showToast(message, onUndo) {
+      if (toastTimer) clearTimeout(toastTimer);
+      toastMessage.textContent = message;
+
+      if (typeof onUndo === 'function') {
+        undoCallback = onUndo;
+        toastUndoBtn.classList.remove('hidden');
+      } else {
+        undoCallback = null;
+        toastUndoBtn.classList.add('hidden');
+      }
+
+      reminderToast.classList.remove('hidden', 'toast-enter');
+      reminderToast.classList.add('flex');
+      void reminderToast.offsetWidth;
+      reminderToast.classList.add('toast-enter');
+
+      toastTimer = setTimeout(() => {
+        reminderToast.classList.add('hidden');
+        reminderToast.classList.remove('flex');
+        undoCallback = null;
+      }, 5000);
+    }
+
+    function toggleRoutineCompletion(id, checked) {
+      const target = routines.find((r) => r.id === id);
+      if (!target) return;
+
+      if (isRepeating(target)) {
+        const snapshot = { ...target };
+        if (checked) {
+          const nextDate = getNextDueDate(target);
+          target.streak = (target.streak || 0) + 1;
+          target.lastCompletedDate = todayISO;
+          target.dueDate = nextDate;
+          target.completed = false;
+          dismissedAlertIds.add(target.id);
+          saveRoutines();
+          render();
+          const nextLabel = nextDate === tomorrowISO ? 'tomorrow' : formatShortDate(nextDate);
+          showToast(
+            `Nice! "${target.title}" streak: ${target.streak} — next due ${nextLabel}.`,
+            () => {
+              const idx = routines.findIndex((r) => r.id === snapshot.id);
+              if (idx !== -1) {
+                routines[idx] = { ...snapshot };
+                dismissedAlertIds.delete(snapshot.id);
+                saveRoutines();
+                render();
+              }
+            }
+          );
+        } else {
+          target.streak = Math.max(0, (target.streak || 1) - 1);
+          target.lastCompletedDate = null;
+          target.dueDate = todayISO;
+          target.completed = false;
+          saveRoutines();
+          render();
+        }
+      } else {
+        target.completed = checked;
+        if (checked) dismissedAlertIds.add(target.id);
+        saveRoutines();
+        render();
+      }
+    }
+
+    function checkTimeReminders() {
+      const nowHHMM = getCurrentTimeHHMM();
+      const dueNow = routines.find((r) => {
+        if (r.completed) return false;
+        if (isRepeating(r) && r.lastCompletedDate === todayISO) return false;
+        if (r.dueDate !== todayISO || !r.reminderTime) return false;
+        if (dismissedAlertIds.has(r.id)) return false;
+        return r.reminderTime <= nowHHMM;
+      });
+
+      if (dueNow) {
+        activeAlertRoutineId = dueNow.id;
+        liveAlertTitle.textContent = dueNow.title;
+        liveAlertTime.textContent = `Scheduled for ${formatDisplayTime(dueNow.reminderTime)} today`;
+        liveAlertCard.classList.remove('hidden', 'toast-enter');
+        void liveAlertCard.offsetWidth;
+        liveAlertCard.classList.add('toast-enter');
+      } else if (activeAlertRoutineId !== null) {
+        const stillValid = routines.some(
+          (r) => r.id === activeAlertRoutineId && !r.completed && !dismissedAlertIds.has(r.id)
+        );
+        if (!stillValid) {
+          activeAlertRoutineId = null;
+          liveAlertCard.classList.add('hidden');
+        }
+      }
+    }
+
+    function renderWeeklyView() {
+      let weekTotal = 0;
+      const cardsHTML = [];
+
+      for (let offset = 0; offset < 7; offset++) {
+        const iso = getOffsetDateISO(offset);
+        const dateObj = parseISOToLocalMidnight(iso);
+        const weekdayShort = dateObj.toLocaleDateString(undefined, { weekday: 'short' });
+        const dayNum = dateObj.getDate();
+
+        const count = routines.filter(
+          (r) => !isDailyRepeat(r) && !r.completed && r.dueDate === iso
+        ).length;
+        weekTotal += count;
+
+        const isSelected = selectedWeekDayISO === iso;
+        const isToday = offset === 0;
+
+        const cardStyle = isSelected
+          ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm'
+          : count > 0
+          ? 'border-indigo-200 bg-indigo-50/60 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-slate-100 dark:hover:border-indigo-700'
+          : 'border-slate-200 bg-slate-50/70 text-slate-500 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400 dark:hover:border-slate-700';
+
+        const countBadgeStyle = isSelected
+          ? 'bg-white/20 text-white'
+          : count > 0
+          ? 'bg-indigo-600 text-white dark:bg-indigo-500'
+          : 'bg-slate-200/70 text-slate-500 dark:bg-slate-700 dark:text-slate-400';
+
+        const dayLabelStyle = isSelected
+          ? 'text-indigo-100'
+          : isToday
+          ? 'text-indigo-600 font-semibold dark:text-indigo-400'
+          : 'text-slate-400 dark:text-slate-500';
+
+        cardsHTML.push(`
+          <button
+            type="button"
+            data-week-day="${iso}"
+            title="${count} non-daily task${count === 1 ? '' : 's'} on ${formatDisplayDate(iso)}"
+            class="week-day-btn flex flex-col items-center rounded-xl border px-1 py-2 text-center transition focus:outline-none focus:ring-2 focus:ring-indigo-500/40 ${cardStyle}"
+          >
+            <span class="text-[10px] uppercase tracking-wide ${dayLabelStyle}">${isToday ? 'Today' : weekdayShort}</span>
+            <span class="mt-0.5 text-xs font-semibold">${dayNum}</span>
+            <span class="mt-1.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${countBadgeStyle}">
+              ${count}
+            </span>
+          </button>
+        `);
+      }
+
+      weeklyGrid.innerHTML = cardsHTML.join('');
+      weeklyTotalBadge.textContent = `${weekTotal} upcoming`;
+      if (selectedWeekDayISO) {
+        clearDayFilterBtn.classList.remove('hidden');
+      } else {
+        clearDayFilterBtn.classList.add('hidden');
+      }
+    }
+
+    function renderReminderBanner() {
+      const overdueItems = routines.filter((r) => getDueStatus(r).key === 'overdue');
+      const dueTodayItems = routines.filter((r) => getDueStatus(r).key === 'today');
+      const urgentCount = overdueItems.length + dueTodayItems.length;
+
+      if (urgentCount === 0) {
+        if (focusDueOnly) focusDueOnly = false;
+        reminderBanner.className =
+          'mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50/90 p-4 text-emerald-900 shadow-sm ring-1 ring-emerald-200 transition dark:bg-emerald-950/40 dark:text-emerald-200 dark:ring-emerald-900';
+        reminderIcon.className =
+          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 dark:bg-emerald-900/70 dark:text-emerald-300';
+        reminderIcon.innerHTML =
+          '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" /></svg>';
+        reminderTitle.textContent = 'All caught up for today!';
+        reminderSubtitle.textContent = 'No overdue or due-today routines left.';
+        reminderSubtitle.className = 'mt-0.5 text-xs text-emerald-700 dark:text-emerald-400';
+        focusDueBtn.classList.add('hidden');
+        return;
+      }
+
+      const hasOverdue = overdueItems.length > 0;
+      const parts = [];
+      if (overdueItems.length > 0) parts.push(`${overdueItems.length} overdue`);
+      if (dueTodayItems.length > 0) parts.push(`${dueTodayItems.length} due today`);
+
+      if (hasOverdue) {
+        reminderBanner.className =
+          'mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50/90 p-4 text-rose-900 shadow-sm ring-1 ring-rose-200 transition dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-900';
+        reminderIcon.className =
+          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/70 dark:text-rose-300';
+        reminderSubtitle.className = 'mt-0.5 text-xs text-rose-700 dark:text-rose-300/90';
+        focusDueBtn.className =
+          'rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 shadow-sm ring-1 ring-rose-200 transition hover:bg-rose-50 focus:outline-none focus:ring-2 focus:ring-rose-500 dark:bg-slate-900 dark:text-rose-300 dark:ring-rose-800 dark:hover:bg-rose-950';
+      } else {
+        reminderBanner.className =
+          'mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-amber-50/90 p-4 text-amber-950 shadow-sm ring-1 ring-amber-200 transition dark:bg-amber-950/40 dark:text-amber-200 dark:ring-amber-900';
+        reminderIcon.className =
+          'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/70 dark:text-amber-300';
+        reminderSubtitle.className = 'mt-0.5 text-xs text-amber-800 dark:text-amber-300/90';
+        focusDueBtn.className =
+          'rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 shadow-sm ring-1 ring-amber-200 transition hover:bg-amber-50 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:bg-slate-900 dark:text-amber-300 dark:ring-amber-800 dark:hover:bg-amber-950';
+      }
+
+      reminderIcon.innerHTML =
+        '<svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 2a6 6 0 00-6 6c0 1.887-.454 3.665-1.257 5.234a.75.75 0 00.515 1.076 32.91 32.91 0 003.256.508 3.5 3.5 0 006.972 0 32.903 32.903 0 003.256-.508.75.75 0 00.515-1.076A11.448 11.448 0 0116 8a6 6 0 00-6-6zM8.05 14.943a33.54 33.54 0 003.9 0 2 2 0 01-3.9 0z" clip-rule="evenodd" /></svg>';
+      reminderTitle.textContent = `Reminder: ${parts.join(' · ')}`;
+
+      const nextUp = overdueItems[0] || dueTodayItems[0];
+      const nextTime = nextUp.reminderTime ? ` at ${formatDisplayTime(nextUp.reminderTime)}` : '';
+      reminderSubtitle.textContent = `Next up: ${nextUp.title}${nextTime}`;
+
+      focusDueBtn.textContent = focusDueOnly ? 'Show All' : 'Show Due Only';
+      focusDueBtn.classList.remove('hidden');
+    }
+
+    function renderFilterTabs() {
+      filterTabs.querySelectorAll('.filter-tab').forEach((btn) => {
+        const isSelected = !focusDueOnly && !selectedWeekDayISO && btn.dataset.filter === activeFilter;
+        btn.setAttribute('aria-selected', String(isSelected));
+        btn.className = isSelected
+          ? 'filter-tab rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition dark:bg-slate-700 dark:text-white'
+          : 'filter-tab rounded-lg px-2.5 py-1 text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200';
+      });
+    }
+
+    // --- 4. Render Function ---
+    function render() {
+      const total = routines.length;
+      const done = routines.filter((r) => r.completed || r.lastCompletedDate === todayISO).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      progressBadge.textContent = `${done} of ${total} done`;
+      progressPercent.textContent = `${pct}%`;
+      progressBarFill.style.width = `${pct}%`;
+      progressBarFill.className =
+        pct === 100 && total > 0
+          ? 'h-full rounded-full bg-emerald-500 transition-all duration-300 ease-out'
+          : 'h-full rounded-full bg-indigo-600 transition-all duration-300 ease-out dark:bg-indigo-500';
+
+      renderReminderBanner();
+      renderWeeklyView();
+      renderFilterTabs();
+
+      const sorted = [...routines].sort((a, b) => {
+        const statusA = getDueStatus(a);
+        const statusB = getDueStatus(b);
+        if (statusA.priority !== statusB.priority) {
+          return statusA.priority - statusB.priority;
+        }
+        const pA = getPriorityMeta(a.priority).rank;
+        const pB = getPriorityMeta(b.priority).rank;
+        if (pA !== pB) return pA - pB;
+        return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+      });
+
+      let visible = sorted;
+      if (selectedWeekDayISO) {
+        visible = sorted.filter(
+          (r) => !isDailyRepeat(r) && !r.completed && r.dueDate === selectedWeekDayISO
+        );
+        listHeading.textContent = `Non-Daily · ${formatDisplayDate(selectedWeekDayISO)}`;
+      } else if (focusDueOnly) {
+        visible = sorted.filter((r) => {
+          const key = getDueStatus(r).key;
+          return key === 'overdue' || key === 'today';
+        });
+        listHeading.textContent = 'Due & Overdue';
+      } else if (activeFilter === 'daily') {
+        visible = sorted.filter((r) => isDailyRepeat(r));
+        listHeading.textContent = 'Daily Habits';
+      } else if (activeFilter === 'completed') {
+        visible = sorted.filter((r) => r.completed || r.lastCompletedDate === todayISO);
+        listHeading.textContent = 'Completed Today';
+      } else {
+        listHeading.textContent = 'Your Routines';
+      }
+
+      if (activeCategory !== 'all') {
+        visible = visible.filter((r) => (r.category || 'personal') === activeCategory);
+      }
+
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+      if (trimmedQuery) {
+        visible = visible.filter(
+          (r) =>
+            r.title.toLowerCase().includes(trimmedQuery) ||
+            (r.notes && r.notes.toLowerCase().includes(trimmedQuery))
+        );
+      }
+
+      if (visible.length === 0) {
+        routineList.innerHTML = '';
+        if (trimmedQuery) {
+          emptyTitle.textContent = `No routines match "${searchQuery.trim()}".`;
+          emptySubtitle.textContent = 'Try a different keyword or clear the search box.';
+        } else if (activeCategory !== 'all') {
+          emptyTitle.textContent = `No ${getCategoryMeta(activeCategory).label.toLowerCase()} routines match.`;
+          emptySubtitle.textContent = 'Switch the category filter back to "All categories" or add one above.';
+        } else if (selectedWeekDayISO) {
+          emptyTitle.textContent = 'No non-daily tasks on this day.';
+          emptySubtitle.textContent = 'Pick another day above or click "Clear day filter".';
+        } else if (focusDueOnly) {
+          emptyTitle.textContent = 'Nothing urgent right now.';
+          emptySubtitle.textContent = 'All overdue and due-today items are complete.';
+        } else if (activeFilter === 'daily') {
+          emptyTitle.textContent = 'No daily habits yet.';
+          emptySubtitle.textContent = 'Choose "Daily" in the Repeat dropdown when adding a routine.';
+        } else if (activeFilter === 'completed') {
+          emptyTitle.textContent = 'Nothing completed yet today.';
+          emptySubtitle.textContent = 'Check off a routine to see it appear here.';
+        } else {
+          emptyTitle.textContent = 'No routines yet.';
+          emptySubtitle.textContent = 'Add your first daily routine above to get started.';
+        }
+        emptyState.classList.remove('hidden');
+        checkTimeReminders();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      routineList.innerHTML = visible
+        .map((item) => {
+          if (editingId === item.id) {
+            const isCustom = item.repeatType === 'custom';
+            return `
+              <li class="bg-indigo-50/40 px-5 py-4 dark:bg-indigo-950/30" data-id="${item.id}">
+                <form class="edit-routine-form flex flex-col gap-3">
+                  <input
+                    type="text"
+                    name="title"
+                    value="${escapeHTML(item.title)}"
+                    required
+                    class="w-full rounded-xl border border-indigo-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-indigo-700 dark:bg-slate-800 dark:text-slate-100"
+                  />
+                  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <input
+                      type="date"
+                      name="dueDate"
+                      value="${escapeHTML(item.dueDate || '')}"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <input
+                      type="time"
+                      name="reminderTime"
+                      value="${escapeHTML(item.reminderTime || '')}"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                  </div>
+                  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <select
+                      name="category"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="personal" ${!item.category || item.category === 'personal' ? 'selected' : ''}>Personal</option>
+                      <option value="health" ${item.category === 'health' ? 'selected' : ''}>Health</option>
+                      <option value="work" ${item.category === 'work' ? 'selected' : ''}>Work</option>
+                      <option value="finance" ${item.category === 'finance' ? 'selected' : ''}>Finance</option>
+                      <option value="home" ${item.category === 'home' ? 'selected' : ''}>Home</option>
+                    </select>
+                    <select
+                      name="priority"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="low" ${item.priority === 'low' ? 'selected' : ''}>Low Priority</option>
+                      <option value="med" ${!item.priority || item.priority === 'med' ? 'selected' : ''}>Medium Priority</option>
+                      <option value="high" ${item.priority === 'high' ? 'selected' : ''}>High Priority</option>
+                    </select>
+                    <select
+                      name="repeatType"
+                      class="edit-repeat-select w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="none" ${item.repeatType === 'none' ? 'selected' : ''}>Does not repeat</option>
+                      <option value="daily" ${item.repeatType === 'daily' ? 'selected' : ''}>Daily</option>
+                      <option value="weekly" ${item.repeatType === 'weekly' ? 'selected' : ''}>Weekly</option>
+                      <option value="monthly" ${item.repeatType === 'monthly' ? 'selected' : ''}>Monthly</option>
+                      <option value="quarterly" ${item.repeatType === 'quarterly' ? 'selected' : ''}>Quarterly (3 mos)</option>
+                      <option value="yearly" ${item.repeatType === 'yearly' ? 'selected' : ''}>Yearly</option>
+                      <option value="custom" ${isCustom ? 'selected' : ''}>Custom...</option>
+                    </select>
+                  </div>
+                  <div class="edit-custom-row ${isCustom ? 'flex' : 'hidden'} flex-wrap items-center gap-2 rounded-xl bg-white p-2.5 ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
+                    <span class="text-xs font-medium text-slate-600 dark:text-slate-300">Every</span>
+                    <input
+                      type="number"
+                      name="customEvery"
+                      min="1"
+                      max="365"
+                      value="${Number(item.customEvery) || 4}"
+                      class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <select
+                      name="customUnit"
+                      class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="days" ${item.customUnit === 'days' ? 'selected' : ''}>days</option>
+                      <option value="weeks" ${item.customUnit === 'weeks' ? 'selected' : ''}>weeks</option>
+                      <option value="months" ${!item.customUnit || item.customUnit === 'months' ? 'selected' : ''}>months</option>
+                      <option value="years" ${item.customUnit === 'years' ? 'selected' : ''}>years</option>
+                    </select>
+                  </div>
+                  <textarea
+                    name="notes"
+                    rows="2"
+                    placeholder="Optional notes..."
+                    class="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500"
+                  >${escapeHTML(item.notes || '')}</textarea>
+                  <div class="flex items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      class="cancel-edit-btn rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+                    >
+                      Save
+                    </button>
+                  </div>
+                </form>
+              </li>
+            `;
+          }
+
+          const status = getDueStatus(item);
+          const categoryMeta = getCategoryMeta(item.category);
+          const priorityMeta = getPriorityMeta(item.priority);
+          const repeatLabel = getRepeatLabel(item);
+          const isDoneToday = isRepeating(item) && item.lastCompletedDate === todayISO;
+          const checkedAttr = item.completed || isDoneToday ? 'checked' : '';
+          const titleClass =
+            item.completed || isDoneToday
+              ? 'routine-done text-sm font-medium transition'
+              : 'text-sm font-medium text-slate-800 transition dark:text-slate-100';
+          const rowTint =
+            status.key === 'overdue'
+              ? 'bg-rose-50/35 hover:bg-rose-50/60 dark:bg-rose-950/20 dark:hover:bg-rose-950/35'
+              : status.key === 'today'
+              ? 'bg-amber-50/25 hover:bg-amber-50/50 dark:bg-amber-950/15 dark:hover:bg-amber-950/30'
+              : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/50';
+
+          const badgeHTML = status.label
+            ? `<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${status.badgeClass}">${escapeHTML(status.label)}</span>`
+            : '';
+
+          const categoryBadgeHTML = `<span class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${categoryMeta.badgeClass}">${categoryMeta.label}</span>`;
+
+          const priorityBadgeHTML = `
+            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${priorityMeta.badgeClass}">
+              <svg class="h-3 w-3 ${priorityMeta.flagColor}" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M3.5 2.75a.75.75 0 00-1.5 0v14.5a.75.75 0 001.5 0v-4.392l1.657-.348a6.449 6.449 0 014.271.572 7.948 7.948 0 005.965.524l2.078-.64A.75.75 0 0018 12.25v-8.5a.75.75 0 00-.904-.734l-2.38.501a7.25 7.25 0 01-4.186-.363l-.502-.2a8.75 8.75 0 00-5.053-.439l-1.475.31V2.75z" />
+              </svg>
+              ${priorityMeta.label}
+            </span>
+          `;
+
+          const repeatMeta = repeatLabel
+            ? `<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${getRepeatBadgeStyle(
+                item
+              )}">
+                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M15.312 11.424a5.5 5.5 0 01-9.201 2.466l-.312-.311h2.433a.75.75 0 000-1.5H3.989a.75.75 0 00-.75.75v4.242a.75.75 0 001.5 0v-2.43l.31.31a7 7 0 0011.712-3.138.75.75 0 00-1.449-.39zm1.23-3.723a.75.75 0 00.219-.53V2.929a.75.75 0 00-1.5 0V5.36l-.31-.31A7 7 0 003.239 8.188a.75.75 0 101.448.389A5.5 5.5 0 0113.89 6.11l.311.31h-2.432a.75.75 0 000 1.5h4.243a.75.75 0 00.53-.219z" clip-rule="evenodd" />
+                </svg>
+                ${escapeHTML(repeatLabel)}${item.streak > 0 ? ` · ${item.streak}x` : ''}
+              </span>`
+            : '';
+
+          const timeLabel = item.reminderTime
+            ? ` · ${escapeHTML(formatDisplayTime(item.reminderTime))}`
+            : '';
+
+          const notesHTML =
+            item.notes && item.notes.trim()
+              ? `<p class="mt-1.5 rounded-lg bg-slate-100/70 px-2.5 py-1.5 text-xs text-slate-600 whitespace-pre-line break-words dark:bg-slate-800/80 dark:text-slate-300">${escapeHTML(
+                  item.notes.trim()
+                )}</p>`
+              : '';
+
+          return `
+            <li class="flex items-start justify-between gap-2 px-5 py-3.5 transition ${rowTint}" data-id="${item.id}">
+              <label class="flex flex-1 cursor-pointer items-start gap-3.5">
+                <input
+                  type="checkbox"
+                  class="routine-checkbox mt-0.5 h-5 w-5 cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
+                  ${checkedAttr}
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="${titleClass} break-words">${escapeHTML(item.title)}</p>
+                    ${categoryBadgeHTML}
+                    ${priorityBadgeHTML}
+                    ${badgeHTML}
+                    ${repeatMeta}
+                  </div>
+                  <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Due: ${escapeHTML(formatDisplayDate(item.dueDate))}${timeLabel}</p>
+                  ${notesHTML}
+                </div>
+              </label>
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  class="edit-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:hover:bg-indigo-950 dark:hover:text-indigo-400"
+                  aria-label="Edit ${escapeHTML(item.title)}"
+                  title="Edit routine"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M5.433 13.917l1.262-3.155A4 4 0 017.58 9.42l6.92-6.918a2.121 2.121 0 013 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 01-.65-.65z" />
+                    <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0010 3H4.75A2.75 2.75 0 002 5.75v9.5A2.75 2.75 0 004.75 18h9.5A2.75 2.75 0 0017 15.25V10a.75.75 0 00-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  class="delete-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/30 dark:hover:bg-rose-950 dark:hover:text-rose-400"
+                  aria-label="Delete ${escapeHTML(item.title)}"
+                  title="Remove routine"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          `;
+        })
+        .join('');
+
+      checkTimeReminders();
+    }
+
+    // --- 5. Event Listeners ---
+    themeToggleBtn.addEventListener('click', () => {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      applyTheme(currentTheme);
+    });
+
+    routineSearch.addEventListener('input', () => {
+      searchQuery = routineSearch.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      render();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      searchQuery = '';
+      routineSearch.value = '';
+      clearSearchBtn.classList.add('hidden');
+      routineSearch.focus();
+      render();
+    });
+
+    repeatInput.addEventListener('change', syncAddFormCustomRow);
+
+    categoryFilter.addEventListener('change', () => {
+      activeCategory = categoryFilter.value;
+      render();
+    });
+
+    focusDueBtn.addEventListener('click', () => {
+      selectedWeekDayISO = null;
+      focusDueOnly = !focusDueOnly;
+      render();
+    });
+
+    weeklyGrid.addEventListener('click', (event) => {
+      const btn = event.target.closest('.week-day-btn');
+      if (!btn) return;
+      const dayISO = btn.dataset.weekDay;
+      focusDueOnly = false;
+      selectedWeekDayISO = selectedWeekDayISO === dayISO ? null : dayISO;
+      render();
+    });
+
+    clearDayFilterBtn.addEventListener('click', () => {
+      selectedWeekDayISO = null;
+      render();
+    });
+
+    filterTabs.addEventListener('click', (event) => {
+      const btn = event.target.closest('.filter-tab');
+      if (!btn) return;
+      focusDueOnly = false;
+      selectedWeekDayISO = null;
+      activeFilter = btn.dataset.filter;
+      render();
+    });
+
+    toastUndoBtn.addEventListener('click', () => {
+      if (typeof undoCallback === 'function') {
+        undoCallback();
+      }
+      undoCallback = null;
+      reminderToast.classList.add('hidden');
+      reminderToast.classList.remove('flex');
+    });
+
+    exportJsonBtn.addEventListener('click', () => {
+      const payload = JSON.stringify(routines, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `routines-backup-${todayISO}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${routines.length} routines as JSON.`);
+    });
+
+    importJsonBtn.addEventListener('click', () => {
+      importJsonInput.value = '';
+      importJsonInput.click();
+    });
+
+    importJsonInput.addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          if (!Array.isArray(parsed)) {
+            showToast('Invalid backup file: expected a list of routines.');
+            return;
+          }
+          const previousRoutines = routines.map((r) => ({ ...r }));
+          routines = parsed.map(migrateItem);
+          nextId = routines.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+          editingId = null;
+          saveRoutines();
+          render();
+          showToast(`Imported ${routines.length} routines.`, () => {
+            routines = previousRoutines;
+            nextId = routines.reduce((max, r) => Math.max(max, r.id), 0) + 1;
+            saveRoutines();
+            render();
+          });
+        } catch (err) {
+          showToast('Could not read JSON file. Please check the format.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    liveAlertDoneBtn.addEventListener('click', () => {
+      if (activeAlertRoutineId === null) return;
+      const id = activeAlertRoutineId;
+      activeAlertRoutineId = null;
+      liveAlertCard.classList.add('hidden');
+      toggleRoutineCompletion(id, true);
+    });
+
+    liveAlertDismissBtn.addEventListener('click', () => {
+      if (activeAlertRoutineId !== null) {
+        dismissedAlertIds.add(activeAlertRoutineId);
+      }
+      activeAlertRoutineId = null;
+      liveAlertCard.classList.add('hidden');
+    });
+
+    routineForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const title = titleInput.value.trim();
+      const dueDate = dateInput.value;
+      const reminderTime = timeInput.value;
+      const category = categoryInput.value;
+      const priority = priorityInput.value;
+      const repeatType = repeatInput.value;
+      const customEvery = Math.max(1, Number(customEveryInput.value) || 1);
+      const customUnit = customUnitInput.value;
+      const notes = notesInput.value.trim();
+
+      if (!title) {
+        formError.classList.remove('hidden');
+        titleInput.focus();
+        return;
+      }
+
+      formError.classList.add('hidden');
+      const newRoutine = {
+        id: nextId++,
+        title,
+        dueDate,
+        reminderTime,
+        category,
+        priority,
+        notes,
+        completed: false,
+        repeatType,
+        customEvery,
+        customUnit,
+        streak: 0,
+        lastCompletedDate: null
+      };
+      routines.unshift(newRoutine);
+      saveRoutines();
+
+      const status = getDueStatus(newRoutine);
+      const timeSuffix = reminderTime ? ` at ${formatDisplayTime(reminderTime)}` : '';
+      if (status.key === 'today') {
+        showToast(`Reminder: "${title}" is due today${timeSuffix}.`);
+      } else if (status.key === 'overdue') {
+        showToast(`Heads up: "${title}" has a past due date.`);
+      } else {
+        showToast(`Added "${title}".`);
+      }
+
+      titleInput.value = '';
+      dateInput.value = todayISO;
+      timeInput.value = '';
+      priorityInput.value = 'med';
+      notesInput.value = '';
+      render();
+    });
+
+    titleInput.addEventListener('input', () => {
+      if (titleInput.value.trim()) {
+        formError.classList.add('hidden');
+      }
+    });
+
+    routineList.addEventListener('click', (event) => {
+      const li = event.target.closest('li[data-id]');
+      if (!li) return;
+      const id = Number(li.dataset.id);
+
+      if (event.target.closest('.delete-btn')) {
+        if (editingId === id) editingId = null;
+        routines = routines.filter((r) => r.id !== id);
+        saveRoutines();
+        render();
+        return;
+      }
+
+      if (event.target.closest('.edit-btn')) {
+        editingId = id;
+        render();
+        const input = routineList.querySelector('input[name="title"]');
+        if (input) input.focus();
+        return;
+      }
+
+      if (event.target.closest('.cancel-edit-btn')) {
+        editingId = null;
+        render();
+      }
+    });
+
+    routineList.addEventListener('submit', (event) => {
+      const form = event.target.closest('.edit-routine-form');
+      if (!form) return;
+      event.preventDefault();
+
+      const li = form.closest('li[data-id]');
+      if (!li) return;
+      const id = Number(li.dataset.id);
+      const target = routines.find((r) => r.id === id);
+      if (!target) return;
+
+      const updatedTitle = form.elements.title.value.trim();
+      if (!updatedTitle) {
+        form.elements.title.focus();
+        return;
+      }
+
+      target.title = updatedTitle;
+      target.dueDate = form.elements.dueDate.value;
+      target.reminderTime = form.elements.reminderTime.value;
+      target.category = form.elements.category.value;
+      target.priority = form.elements.priority.value;
+      target.repeatType = form.elements.repeatType.value;
+      target.customEvery = Math.max(1, Number(form.elements.customEvery.value) || 1);
+      target.customUnit = form.elements.customUnit.value;
+      target.notes = form.elements.notes.value.trim();
+      dismissedAlertIds.delete(id);
+
+      editingId = null;
+      saveRoutines();
+      render();
+      showToast(`Updated "${target.title}".`);
+    });
+
+    routineList.addEventListener('change', (event) => {
+      if (event.target.classList.contains('edit-repeat-select')) {
+        const form = event.target.closest('.edit-routine-form');
+        const customRow = form && form.querySelector('.edit-custom-row');
+        if (customRow) {
+          if (event.target.value === 'custom') {
+            customRow.classList.remove('hidden');
+            customRow.classList.add('flex');
+          } else {
+            customRow.classList.add('hidden');
+            customRow.classList.remove('flex');
+          }
+        }
+        return;
+      }
+
+      if (!event.target.classList.contains('routine-checkbox')) return;
+      const li = event.target.closest('li[data-id]');
+      if (!li) return;
+      const id = Number(li.dataset.id);
+      toggleRoutineCompletion(id, event.target.checked);
+    });
+
+    if (reminderIntervalId) clearInterval(reminderIntervalId);
+    reminderIntervalId = setInterval(checkTimeReminders, 15000);
+
+    applyTheme(currentTheme);
+    syncAddFormCustomRow();
+    saveRoutines();
+    render();
+  </script>
+</body>
+</html>
