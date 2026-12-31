@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tdl-tracker-v1';
+const CACHE_NAME = 'tdl-tracker-v4';
 const APP_SHELL = [
   './',
   './index.html',

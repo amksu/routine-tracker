@@ -46,7 +46,10 @@
       }
     }
     .safe-bottom-float {
-      bottom: calc(1.25rem + env(safe-area-inset-bottom));
+      bottom: calc(5.25rem + env(safe-area-inset-bottom));
+    }
+    .safe-dock-bottom {
+      bottom: calc(1rem + env(safe-area-inset-bottom));
     }
     .routine-done {
       text-decoration: line-through;
@@ -68,65 +71,104 @@
     .toast-enter {
       animation: slideUp 0.2s ease-out;
     }
+    .swipe-card {
+      touch-action: pan-y;
+      will-change: transform;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-800 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
-  <main class="mx-auto max-w-xl px-4 py-8 sm:py-12">
-    <!-- 1. Header, Theme Toggle & Visual Progress Bar -->
-    <header class="mb-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">TDL Tracker</h1>
-          <p id="today-label" class="mt-0.5 text-sm text-slate-500 dark:text-slate-400"></p>
-        </div>
-        <div class="flex items-center gap-2">
-          <div
-            id="progress-badge"
-            class="inline-flex items-center rounded-full bg-indigo-50 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800"
-          >
-            0 of 0 done
+  <main class="mx-auto max-w-xl px-4 pb-28 pt-5 sm:pt-8">
+    <!-- 1. Calm Minimal Header -->
+    <header class="mb-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Today</h1>
+            <span
+              id="progress-badge"
+              class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            >
+              0 of 0 done
+            </span>
           </div>
-          <!-- NEW in Step 8: Dark Mode Toggle -->
+          <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span id="today-label"></span>
+            <span
+              id="daily-workload-badge"
+              class="hidden inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 dark:bg-indigo-950/70 dark:text-indigo-300 dark:ring-indigo-800"
+            ></span>
+          </div>
+        </div>
+
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button
+            id="toggle-week-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="week-drawer"
+            class="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+          >
+            <span>Week</span>
+            <span id="toggle-week-caret" class="text-[10px] text-slate-400">▾</span>
+          </button>
+          <button
+            id="toggle-search-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="search-filter-drawer"
+            aria-label="Search and filter tasks"
+            title="Search & filter"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+            </svg>
+          </button>
           <button
             id="theme-toggle-btn"
             type="button"
             aria-label="Toggle dark mode"
             title="Toggle dark mode"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:bg-slate-900 dark:text-amber-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+            class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm ring-1 ring-slate-200 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:bg-slate-900 dark:text-amber-300 dark:ring-slate-700 dark:hover:bg-slate-800"
           ></button>
         </div>
       </div>
 
-      <!-- Visual Progress Bar -->
-      <div class="mt-3.5">
-        <div class="mb-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-          <span>Today's progress</span>
-          <span id="progress-percent" class="font-semibold text-slate-700 dark:text-slate-200">0%</span>
-        </div>
-        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+      <!-- Slim Progress Bar -->
+      <div class="mt-2.5 flex items-center gap-2">
+        <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
           <div
             id="progress-bar-fill"
             class="h-full rounded-full bg-indigo-600 transition-all duration-300 ease-out"
             style="width: 0%"
           ></div>
         </div>
+        <span id="progress-percent" class="text-[11px] font-semibold text-slate-400 dark:text-slate-500">0%</span>
       </div>
 
-      <!-- Cloud Sync & Google Sign-In Bar -->
-      <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white px-3.5 py-2.5 text-xs shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-        <div class="flex min-w-0 items-center gap-2">
+      <!-- Compact Cloud Sync & Sign-In Strip -->
+      <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-1.5 text-[11px] ring-1 ring-slate-200/80 dark:bg-slate-900/80 dark:ring-slate-800">
+        <div class="flex min-w-0 items-center gap-1.5">
           <span id="cloud-status-dot" class="h-2 w-2 shrink-0 rounded-full bg-slate-400"></span>
           <span id="cloud-status-text" class="truncate font-medium text-slate-600 dark:text-slate-300">
             Local mode · Sign in to sync
           </span>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
+        <div class="flex shrink-0 items-center gap-1.5">
           <button
             id="cloud-signin-btn"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:bg-indigo-600 dark:hover:bg-indigo-500"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" aria-hidden="true">
+            <svg class="h-3 w-3" viewBox="0 0 24 24" aria-hidden="true">
               <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
               <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
               <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
@@ -137,7 +179,7 @@
           <button
             id="cloud-signout-btn"
             type="button"
-            class="hidden rounded-lg px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-100 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
+            class="hidden rounded-lg px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-100 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-800"
           >
             Sign out
           </button>
@@ -145,34 +187,35 @@
       </div>
     </header>
 
-    <!-- 2. Due-Date Reminder Banner -->
+    <!-- 2. Compact Due-Date Reminder Strip -->
     <section
       id="reminder-banner"
       aria-live="polite"
-      class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4 shadow-sm ring-1 transition"
+      class="mb-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-sm ring-1 transition"
     >
-      <div class="flex items-start gap-3">
-        <div id="reminder-icon" class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"></div>
-        <div>
-          <p id="reminder-title" class="text-sm font-semibold"></p>
-          <p id="reminder-subtitle" class="mt-0.5 text-xs"></p>
+      <div class="flex min-w-0 items-center gap-2.5">
+        <div id="reminder-icon" class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"></div>
+        <div class="min-w-0">
+          <p id="reminder-title" class="truncate text-xs font-semibold"></p>
+          <p id="reminder-subtitle" class="truncate text-[11px]"></p>
         </div>
       </div>
       <button
         id="focus-due-btn"
         type="button"
-        class="hidden rounded-xl px-3 py-1.5 text-xs font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-1"
+        class="hidden shrink-0 rounded-xl px-2.5 py-1 text-[11px] font-semibold shadow-sm transition focus:outline-none focus:ring-2 focus:ring-offset-1"
       >
         Show Due Only
       </button>
     </section>
 
-    <!-- 3. Weekly Upcoming Tasks Overview (Non-Daily Only, Count per Day) -->
+    <!-- 3. Collapsible Weekly Overview Drawer (toggled via Week ▾ in header) -->
     <section
+      id="week-drawer"
       aria-label="Weekly upcoming tasks"
-      class="mb-5 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+      class="mb-4 hidden rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
     >
-      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
             This Week (Non-Daily)
@@ -195,126 +238,257 @@
       <div id="weekly-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
     </section>
 
-
-    <!-- 3b. AI Voice & Quick Command Bar (Firebase AI Logic) -->
-    <section
-      aria-label="AI voice and quick command"
-      class="mb-5 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-sky-50/70 p-4 shadow-sm ring-1 ring-indigo-200/70 dark:from-indigo-950/40 dark:via-slate-900 dark:to-slate-900 dark:ring-indigo-900/70"
-    >
-      <div class="mb-2.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M10 2a.75.75 0 01.707.5l1.39 3.93 3.93 1.39a.75.75 0 010 1.414l-3.93 1.39-1.39 3.93a.75.75 0 01-1.414 0l-1.39-3.93-3.93-1.39a.75.75 0 010-1.414l3.93-1.39 1.39-3.93A.75.75 0 0110 2z" />
-            </svg>
-          </span>
-          <h2 class="text-xs font-semibold uppercase tracking-wide text-indigo-900 dark:text-indigo-200">
-            AI Voice &amp; Quick Command
-          </h2>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <button
-            id="ai-plan-btn"
-            type="button"
-            disabled
-            class="inline-flex items-center gap-1 rounded-full bg-indigo-600/10 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-600/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-800 dark:hover:bg-indigo-500/25"
-          >
-            Plan My Day
-          </button>
-          <span
-            id="ai-status-pill"
-            class="inline-flex items-center rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
-          >
-            Sign in required
-          </span>
-        </div>
+    <!-- 4. Calm Minimal Filter Pill Strip -->
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div id="filter-tabs" role="tablist" aria-label="Filter tasks" class="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto py-0.5 text-xs font-semibold">
+        <button type="button" role="tab" data-filter="all" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition">All</button>
+        <button type="button" role="tab" data-filter="myday" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition" title="Starred top focus tasks for today">My Day</button>
+        <button type="button" role="tab" data-filter="todo" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition" title="Open non-daily tasks">To-Do</button>
+        <button type="button" role="tab" data-filter="daily" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition">Daily</button>
+        <button type="button" role="tab" data-filter="waiting" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition" title="Tasks waiting on someone or hidden until start date">Waiting</button>
+        <button type="button" role="tab" data-filter="completed" class="filter-tab shrink-0 whitespace-nowrap rounded-full px-3 py-1 transition">Completed</button>
       </div>
-      <form id="ai-command-form" class="flex items-center gap-2" novalidate>
-        <div class="relative flex-1">
-          <input
-            id="ai-command-input"
-            type="text"
-            placeholder="Sign in with Google above to unlock AI commands"
-            autocomplete="off"
-            disabled
-            class="w-full rounded-xl border border-indigo-200/80 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100/80 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800/60"
-          />
-          <button
-            id="ai-mic-btn"
-            type="button"
-            disabled
-            aria-label="Dictate voice command"
-            title="Sign in with Google to use voice commands"
-            class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-300"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
-              <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
-            </svg>
-          </button>
-        </div>
-        <button
-          id="ai-run-btn"
-          type="submit"
-          disabled
-          class="inline-flex shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Ask AI
-        </button>
-      </form>
-      <p id="ai-feedback" class="mt-2 hidden text-xs text-slate-600 dark:text-slate-300"></p>
-      <div
-        id="ai-answer-box"
-        class="mt-3 hidden rounded-xl bg-white/90 p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-indigo-200/80 dark:bg-slate-800/80 dark:text-slate-200 dark:ring-indigo-800/70"
+      <button
+        id="clear-completed-btn"
+        type="button"
+        class="hidden shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800"
       >
-        <div class="mb-1 flex items-center justify-between gap-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
-            AI Briefing
+        Archive completed
+      </button>
+    </div>
+
+    <!-- 5. Calm Minimal Task List Card -->
+    <section aria-label="Your tasks" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/90 dark:bg-slate-900 dark:ring-slate-800">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
+        <div class="flex min-w-0 items-center gap-2">
+          <h2 id="list-heading" class="truncate text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Your Tasks</h2>
+          <span id="save-status" class="inline-flex shrink-0 items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            Saved
           </span>
-          <button
-            id="ai-answer-close-btn"
-            type="button"
-            aria-label="Dismiss AI briefing"
-            class="rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
-          >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-            </svg>
-          </button>
+          <span id="sort-hint" class="hidden text-[11px] text-slate-400 dark:text-slate-500 sm:inline">· By date, then urgency</span>
         </div>
-        <div id="ai-answer-text" class="whitespace-pre-line break-words"></div>
+        <span class="hidden text-[11px] text-slate-400 dark:text-slate-500 sm:inline">Tap row for details</span>
+      </div>
+
+      <!-- Collapsible Search, Category & #tag Drawer -->
+      <div id="search-filter-drawer" class="hidden border-b border-slate-100 bg-slate-50/50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-800/30">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div class="relative flex flex-1 items-center">
+            <svg class="pointer-events-none absolute left-3 h-4 w-4 text-slate-400 dark:text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
+            </svg>
+            <input
+              id="routine-search"
+              type="text"
+              placeholder="Search tasks, notes, or #tags..."
+              aria-label="Search tasks or notes"
+              class="w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-9 pr-8 text-xs text-slate-800 placeholder-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500"
+            />
+            <button
+              id="clear-search-btn"
+              type="button"
+              aria-label="Clear search"
+              class="absolute right-2 hidden rounded-md p-1 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+              </svg>
+            </button>
+          </div>
+          <select
+            id="category-filter"
+            aria-label="Filter by category"
+            class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+          >
+            <option value="all">All categories</option>
+            <option value="personal">Personal</option>
+            <option value="health">Health</option>
+            <option value="work">Work</option>
+            <option value="finance">Finance</option>
+            <option value="home">Home</option>
+          </select>
+        </div>
+        <div
+          id="tag-filter-bar"
+          aria-label="Filter by tag"
+          class="mt-2 hidden flex-wrap items-center gap-1.5"
+        ></div>
+      </div>
+
+      <!-- Hidden Waiting / Future Start Date Banner -->
+      <div
+        id="hidden-waiting-banner"
+        class="hidden items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-300"
+      >
+        <span id="hidden-waiting-text">0 tasks waiting or scheduled for later</span>
+        <button
+          id="view-waiting-btn"
+          type="button"
+          class="shrink-0 font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300"
+        >
+          View Waiting
+        </button>
+      </div>
+
+      <ul id="routine-list" class="divide-y divide-slate-100 dark:divide-slate-800/80"></ul>
+
+      <div id="empty-state" class="hidden px-6 py-12 text-center">
+        <p id="empty-title" class="text-sm font-medium text-slate-600 dark:text-slate-300">No tasks yet.</p>
+        <p id="empty-subtitle" class="mt-1 text-xs text-slate-400 dark:text-slate-500">Tap "Add New Task" below to get started.</p>
       </div>
     </section>
 
-    <!-- 4. Collapsible Add Task Form -->
-    <section class="mb-6 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
+
+    <!-- 5c. Collapsible Permanent Archive with Age-Based Cleanup & Pinning -->
+    <section
+      aria-label="Archived tasks"
+      class="mt-5 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+    >
       <button
-        id="toggle-form-btn"
+        id="toggle-archive-btn"
         type="button"
         aria-expanded="false"
-        aria-controls="add-task-panel"
+        aria-controls="archive-panel"
         class="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition hover:bg-slate-50/80 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500/30 dark:hover:bg-slate-800/60 sm:px-5"
       >
-        <span class="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 dark:text-indigo-400">
-          <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-            </svg>
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            Archived Tasks
+          </h2>
+          <span
+            id="archive-count-badge"
+            class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+          >
+            0 archived
           </span>
-          Add New Task
-        </span>
-        <svg
-          id="toggle-form-chevron"
-          class="h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-slate-500"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-        </svg>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-400 dark:text-slate-500">Permanent</span>
+          <svg
+            id="toggle-archive-chevron"
+            class="h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-slate-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+          </svg>
+        </div>
       </button>
+      <div id="archive-panel" class="hidden border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-800 sm:px-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-400 dark:text-slate-500">
+            Saved permanently in Firebase. Pin any item to protect it from age cleanups.
+          </p>
+          <div id="archive-cleanup-bar" class="hidden flex-wrap items-center gap-1.5">
+            <select
+              id="archive-cleanup-age"
+              aria-label="Choose archive age to clear"
+              class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <option value="90">&gt; 3 months</option>
+              <option value="180">&gt; 6 months</option>
+              <option value="270">&gt; 9 months</option>
+              <option value="365" selected>&gt; 12 months</option>
+              <option value="545">&gt; 18 months</option>
+              <option value="730">&gt; 24 months</option>
+              <option value="0">All unpinned</option>
+            </select>
+            <button
+              id="archive-cleanup-btn"
+              type="button"
+              disabled
+              class="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800"
+            >
+              Clear (0)
+            </button>
+          </div>
+        </div>
+        <ul id="archive-list" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
+        <p id="archive-empty" class="py-3 text-center text-xs text-slate-400 dark:text-slate-500">
+          No archived tasks yet.
+        </p>
+      </div>
+    </section>
 
-      <div id="add-task-panel" class="hidden overflow-hidden border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
+    <!-- 6. JSON Backup & Restore Footer -->
+    <footer class="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800 sm:px-5">
+      <div>
+        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Backup &amp; Restore</p>
+        <p class="text-[11px] text-slate-400 dark:text-slate-500">Export or import your tasks as JSON.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          id="export-json-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          Export JSON
+        </button>
+        <button
+          id="import-json-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800/60 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
+        >
+          Import JSON
+        </button>
+        <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+    </footer>
+
+    <!-- 7. Floating Calm Minimal Thumb-Zone Dock -->
+    <div class="safe-dock-bottom pointer-events-none fixed inset-x-0 z-30 flex justify-center px-4">
+      <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-900/95 p-1.5 pl-4 text-white shadow-xl ring-1 ring-white/10 backdrop-blur-md dark:bg-slate-800/95">
+        <button
+          id="open-ai-sheet-btn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-indigo-400/50"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10 2a.75.75 0 01.707.5l1.39 3.93 3.93 1.39a.75.75 0 010 1.414l-3.93 1.39-1.39 3.93a.75.75 0 01-1.414 0l-1.39-3.93-3.93-1.39a.75.75 0 010-1.414l3.93-1.39 1.39-3.93A.75.75 0 0110 2z" />
+          </svg>
+          <span>Ask AI / Mic</span>
+        </button>
+        <div class="h-4 w-px bg-white/20"></div>
+        <button
+          id="toggle-form-btn"
+          type="button"
+          aria-expanded="false"
+          aria-controls="add-task-panel"
+          class="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-indigo-400"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
+          </svg>
+          <span>Add New Task</span>
+          <span id="toggle-form-chevron" class="hidden"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 8. Slide-Up Add New Task Sheet (Full Fields Intact) -->
+    <div id="add-task-backdrop" class="fixed inset-0 z-40 hidden bg-slate-900/45 backdrop-blur-[1px]"></div>
+    <div
+      id="add-task-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Add New Task"
+      class="fixed inset-x-0 bottom-0 z-50 mx-auto hidden max-h-[88vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700 toast-enter"
+      style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));"
+    >
+      <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">Add New Task</h2>
+        <button
+          id="close-add-sheet-btn"
+          type="button"
+          class="rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800"
+        >
+          Cancel
+        </button>
+      </div>
+
       <form id="routine-form" class="flex flex-col gap-3" novalidate>
         <div>
           <label for="routine-title" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -402,7 +576,6 @@
           </div>
         </div>
 
-        <!-- Custom Interval Picker -->
         <div
           id="custom-repeat-row"
           class="hidden flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80 dark:bg-slate-800/70 dark:ring-slate-700"
@@ -430,6 +603,45 @@
           <span class="text-xs text-slate-400 dark:text-slate-500">(e.g., 4 months, 6 months, 2 weeks)</span>
         </div>
 
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div class="min-w-0">
+            <label for="routine-estimate" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Time Estimate
+            </label>
+            <select
+              id="routine-estimate"
+              class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            >
+              <option value="0" selected>None</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+              <option value="60">1 hr</option>
+              <option value="120">2 hr</option>
+            </select>
+          </div>
+          <div class="min-w-0">
+            <label for="routine-start-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Start Date <span class="font-normal text-slate-400 dark:text-slate-500">(hide until)</span>
+            </label>
+            <input
+              id="routine-start-date"
+              type="date"
+              class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+            />
+          </div>
+          <div class="min-w-0">
+            <label for="routine-waiting-on" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
+              Waiting On <span class="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
+            </label>
+            <input
+              id="routine-waiting-on"
+              type="text"
+              placeholder="e.g., Alex's reply"
+              class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder-slate-500"
+            />
+          </div>
+        </div>
+
         <div>
           <label for="routine-notes" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
             Notes <span class="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
@@ -454,7 +666,15 @@
           ></textarea>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
+            <input
+              id="routine-myday"
+              type="checkbox"
+              class="h-4 w-4 cursor-pointer rounded border-slate-300 text-amber-500 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800"
+            />
+            <span>Star for My Day</span>
+          </label>
           <p id="form-error" class="hidden text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
             Please enter a task name first.
           </p>
@@ -463,244 +683,115 @@
             type="submit"
             class="ml-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99] focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
           >
-            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-            </svg>
             Add Task
           </button>
         </div>
       </form>
-      </div>
-    </section>
+    </div>
 
-    <!-- 5. Routine List with Search, Category Filter & Tabs -->
-    <section aria-label="Your tasks" class="rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+    <!-- 9. Slide-Up AI Voice & Quick Command Sheet -->
+    <div id="ai-sheet-backdrop" class="fixed inset-0 z-40 hidden bg-slate-900/45 backdrop-blur-[1px]"></div>
+    <section
+      id="ai-sheet-panel"
+      role="dialog"
+      aria-modal="true"
+      aria-label="AI voice and quick command"
+      class="fixed inset-x-0 bottom-0 z-50 mx-auto hidden max-h-[82vh] w-full max-w-xl overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl ring-1 ring-indigo-200/80 dark:bg-slate-900 dark:ring-indigo-900/80 toast-enter"
+      style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));"
+    >
+      <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-300 dark:bg-slate-700"></div>
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <h2 id="list-heading" class="text-sm font-semibold text-slate-700 dark:text-slate-200">Your Tasks</h2>
-          <span id="save-status" class="inline-flex items-center gap-1 text-xs text-slate-400 dark:text-slate-500">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-            Saved
+          <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M10 2a.75.75 0 01.707.5l1.39 3.93 3.93 1.39a.75.75 0 010 1.414l-3.93 1.39-1.39 3.93a.75.75 0 01-1.414 0l-1.39-3.93-3.93-1.39a.75.75 0 010-1.414l3.93-1.39 1.39-3.93A.75.75 0 0110 2z" />
+            </svg>
           </span>
-          <span id="sort-hint" class="hidden text-xs text-slate-400 dark:text-slate-500 sm:inline">· By date, then urgency</span>
+          <h2 class="text-sm font-bold text-indigo-950 dark:text-indigo-200">
+            AI Voice &amp; Quick Command
+          </h2>
         </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select
-            id="category-filter"
-            aria-label="Filter by category"
-            class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-          >
-            <option value="all">All categories</option>
-            <option value="personal">Personal</option>
-            <option value="health">Health</option>
-            <option value="work">Work</option>
-            <option value="finance">Finance</option>
-            <option value="home">Home</option>
-          </select>
-
-          <div id="filter-tabs" role="tablist" aria-label="Filter tasks" class="inline-flex rounded-xl bg-slate-100 p-0.5 text-xs font-medium dark:bg-slate-800">
-            <button type="button" role="tab" data-filter="all" class="filter-tab rounded-lg px-2.5 py-1 transition">All</button>
-            <button type="button" role="tab" data-filter="todo" class="filter-tab rounded-lg px-2.5 py-1 transition" title="Open non-daily tasks">To-Do</button>
-            <button type="button" role="tab" data-filter="daily" class="filter-tab rounded-lg px-2.5 py-1 transition">Daily</button>
-            <button type="button" role="tab" data-filter="completed" class="filter-tab rounded-lg px-2.5 py-1 transition">Completed</button>
-          </div>
+        <div class="flex items-center gap-1.5">
           <button
-            id="clear-completed-btn"
+            id="ai-plan-btn"
             type="button"
-            class="hidden rounded-xl bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800 dark:hover:bg-indigo-900/60"
+            disabled
+            class="inline-flex items-center gap-1 rounded-full bg-indigo-600/10 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-600/20 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-800"
           >
-            Archive completed
+            Plan My Day
+          </button>
+          <span
+            id="ai-status-pill"
+            class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+          >
+            Sign in required
+          </span>
+          <button
+            id="close-ai-sheet-btn"
+            type="button"
+            class="rounded-lg px-2 py-1 text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+          >
+            Done
           </button>
         </div>
       </div>
 
-      <!-- NEW in Step 8: Live Search Bar -->
-      <div class="border-b border-slate-100 px-5 py-2.5 dark:border-slate-800">
-        <div class="relative flex items-center">
-          <svg class="pointer-events-none absolute left-3 h-4 w-4 text-slate-400 dark:text-slate-500" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd" />
-          </svg>
+      <form id="ai-command-form" class="flex items-center gap-2" novalidate>
+        <div class="relative flex-1">
           <input
-            id="routine-search"
+            id="ai-command-input"
             type="text"
-            placeholder="Search tasks or notes..."
-            aria-label="Search tasks or notes"
-            class="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-1.5 pl-9 pr-8 text-xs text-slate-800 placeholder-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:bg-slate-800"
+            placeholder="Sign in with Google above to unlock AI commands"
+            autocomplete="off"
+            disabled
+            class="w-full rounded-xl border border-indigo-200/80 bg-white py-2.5 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:bg-slate-100/80 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:disabled:bg-slate-800/60"
           />
           <button
-            id="clear-search-btn"
+            id="ai-mic-btn"
             type="button"
-            aria-label="Clear search"
-            class="absolute right-2 hidden rounded-md p-1 text-slate-400 transition hover:text-slate-600 dark:hover:text-slate-200"
+            disabled
+            aria-label="Dictate voice command"
+            title="Sign in with Google to use voice commands"
+            class="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-40 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-indigo-300"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
+              <path d="M5.5 9.643a.75.75 0 00-1.5 0V10c0 3.06 2.29 5.585 5.25 5.954V17.5h-1.5a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-1.5v-1.546A6.001 6.001 0 0016 10v-.357a.75.75 0 00-1.5 0V10a4.5 4.5 0 01-9 0v-.357z" />
+            </svg>
+          </button>
+        </div>
+        <button
+          id="ai-run-btn"
+          type="submit"
+          disabled
+          class="inline-flex shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Ask AI
+        </button>
+      </form>
+      <p id="ai-feedback" class="mt-2 hidden text-xs text-slate-600 dark:text-slate-300"></p>
+      <div
+        id="ai-answer-box"
+        class="mt-3 hidden rounded-xl bg-indigo-50/60 p-3 text-xs leading-relaxed text-slate-700 ring-1 ring-indigo-200/80 dark:bg-slate-800/80 dark:text-slate-200 dark:ring-indigo-800/70"
+      >
+        <div class="mb-1 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold uppercase tracking-wide text-indigo-700 dark:text-indigo-300">
+            AI Briefing
+          </span>
+          <button
+            id="ai-answer-close-btn"
+            type="button"
+            aria-label="Dismiss AI briefing"
+            class="rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
           >
             <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
             </svg>
           </button>
         </div>
-      </div>
-
-      <!-- Lightweight #tag Filter Bar -->
-      <div
-        id="tag-filter-bar"
-        aria-label="Filter by tag"
-        class="hidden flex-wrap items-center gap-1.5 border-b border-slate-100 px-5 py-2 dark:border-slate-800"
-      ></div>
-
-      <ul id="routine-list" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
-
-      <div id="empty-state" class="hidden px-6 py-10 text-center">
-        <p id="empty-title" class="text-sm font-medium text-slate-600 dark:text-slate-300">No tasks yet.</p>
-        <p id="empty-subtitle" class="mt-1 text-xs text-slate-400 dark:text-slate-500">Tap "Add New Task" above to get started.</p>
+        <div id="ai-answer-text" class="whitespace-pre-line break-words"></div>
       </div>
     </section>
-
-    <!-- 5b. Collapsible 7-Day Consistency Strip -->
-    <section
-      aria-label="7-day completion consistency"
-      class="mt-5 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
-    >
-      <button
-        id="toggle-consistency-btn"
-        type="button"
-        aria-expanded="false"
-        aria-controls="consistency-panel"
-        class="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition hover:bg-slate-50/80 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500/30 dark:hover:bg-slate-800/60 sm:px-5"
-      >
-        <div class="flex items-center gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            7-Day Consistency
-          </h2>
-          <span
-            id="consistency-total-badge"
-            class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800"
-          >
-            0 completed
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] text-slate-400 dark:text-slate-500">Past 7 days</span>
-          <svg
-            id="toggle-consistency-chevron"
-            class="h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-slate-500"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-          </svg>
-        </div>
-      </button>
-      <div id="consistency-panel" class="hidden border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-800 sm:px-5">
-        <div id="consistency-grid" class="grid grid-cols-7 items-end gap-1.5 sm:gap-2"></div>
-      </div>
-    </section>
-
-    <!-- 5c. Collapsible Permanent Archive with Age-Based Cleanup & Pinning -->
-    <section
-      aria-label="Archived tasks"
-      class="mt-4 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
-    >
-      <button
-        id="toggle-archive-btn"
-        type="button"
-        aria-expanded="false"
-        aria-controls="archive-panel"
-        class="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition hover:bg-slate-50/80 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500/30 dark:hover:bg-slate-800/60 sm:px-5"
-      >
-        <div class="flex items-center gap-2">
-          <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            Archived Tasks
-          </h2>
-          <span
-            id="archive-count-badge"
-            class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
-          >
-            0 archived
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="text-[11px] text-slate-400 dark:text-slate-500">Permanent</span>
-          <svg
-            id="toggle-archive-chevron"
-            class="h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-slate-500"
-            viewBox="0 0 20 20"
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
-          </svg>
-        </div>
-      </button>
-      <div id="archive-panel" class="hidden border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-800 sm:px-5">
-        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <p class="text-[11px] text-slate-400 dark:text-slate-500">
-            Saved permanently in Firebase. Pin any item to protect it from age cleanups.
-          </p>
-          <div id="archive-cleanup-bar" class="hidden flex-wrap items-center gap-1.5">
-            <select
-              id="archive-cleanup-age"
-              aria-label="Choose archive age to clear"
-              class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <option value="90">&gt; 3 months</option>
-              <option value="180">&gt; 6 months</option>
-              <option value="270">&gt; 9 months</option>
-              <option value="365" selected>&gt; 12 months</option>
-              <option value="545">&gt; 18 months</option>
-              <option value="730">&gt; 24 months</option>
-              <option value="0">All unpinned</option>
-            </select>
-            <button
-              id="archive-cleanup-btn"
-              type="button"
-              disabled
-              class="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800"
-            >
-              Clear (0)
-            </button>
-          </div>
-        </div>
-        <ul id="archive-list" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
-        <p id="archive-empty" class="py-3 text-center text-xs text-slate-400 dark:text-slate-500">
-          No archived tasks yet.
-        </p>
-      </div>
-    </section>
-
-    <!-- 6. JSON Backup & Restore Footer -->
-    <footer class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3.5 shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800">
-      <div>
-        <p class="text-xs font-semibold text-slate-700 dark:text-slate-200">Backup &amp; Restore</p>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500">Export your tasks as a JSON file or import a saved backup.</p>
-      </div>
-      <div class="flex items-center gap-2">
-        <button
-          id="export-json-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M10.75 2.75a.75.75 0 00-1.5 0v8.614L6.295 8.235a.75.75 0 10-1.09 1.03l4.25 4.5a.75.75 0 001.09 0l4.25-4.5a.75.75 0 00-1.09-1.03l-2.955 3.129V2.75z" />
-            <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
-          </svg>
-          Export JSON
-        </button>
-        <button
-          id="import-json-btn"
-          type="button"
-          class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-200 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-slate-800/60 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-800"
-        >
-          <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path d="M9.25 13.25a.75.75 0 001.5 0V4.636l2.955 3.129a.75.75 0 001.09-1.03l-4.25-4.5a.75.75 0 00-1.09 0l-4.25 4.5a.75.75 0 101.09 1.03L9.25 4.636v8.614z" />
-            <path d="M3.5 12.75a.75.75 0 00-1.5 0v2.5A2.75 2.75 0 004.75 18h10.5A2.75 2.75 0 0018 15.25v-2.5a.75.75 0 00-1.5 0v2.5c0 .69-.56 1.25-1.25 1.25H4.75c-.69 0-1.25-.56-1.25-1.25v-2.5z" />
-          </svg>
-          Import JSON
-        </button>
-        <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" />
-      </div>
-    </footer>
   </main>
 
   <!-- Live Time-Triggered Reminder Card -->
@@ -1133,8 +1224,37 @@
           ? item.customUnit
           : 'months',
         streak: Math.max(0, Number(item.streak) || 0),
-        lastCompletedDate: typeof item.lastCompletedDate === 'string' ? item.lastCompletedDate : null
+        lastCompletedDate: typeof item.lastCompletedDate === 'string' ? item.lastCompletedDate : null,
+        myDayDate: typeof item.myDayDate === 'string' ? item.myDayDate : (item.myDay ? todayISO : ''),
+        estimateMinutes: Math.max(0, Math.round(Number(item.estimateMinutes) || 0)),
+        startDate: typeof item.startDate === 'string' ? item.startDate : '',
+        waitingOn: typeof item.waitingOn === 'string' ? item.waitingOn : ''
       };
+    }
+
+    function isMyDay(item) {
+      return Boolean(item && item.myDayDate === todayISO);
+    }
+
+    function isFutureStart(item) {
+      return Boolean(item && !item.completed && item.startDate && item.startDate > todayISO);
+    }
+
+    function isWaitingOn(item) {
+      return Boolean(item && !item.completed && item.waitingOn && item.waitingOn.trim());
+    }
+
+    function isHiddenFromActive(item) {
+      return isFutureStart(item) || isWaitingOn(item);
+    }
+
+    function formatMinutes(mins) {
+      const m = Math.max(0, Math.round(Number(mins) || 0));
+      if (m <= 0) return '';
+      if (m < 60) return `${m}m`;
+      const h = Math.floor(m / 60);
+      const rem = m % 60;
+      return rem > 0 ? `${h}h ${rem}m` : `${h}h`;
     }
 
     function loadRoutines() {
@@ -1233,6 +1353,7 @@
     let focusDueOnly = false;
     let selectedWeekDayISO = null;
     let editingId = null;
+    let expandedId = null;
     let toastTimer = null;
     let undoCallback = null;
     let dismissedAlertIds = new Set();
@@ -1245,6 +1366,7 @@
     const themeToggleBtn = document.getElementById('theme-toggle-btn');
     const progressPercent = document.getElementById('progress-percent');
     const progressBarFill = document.getElementById('progress-bar-fill');
+    const dailyWorkloadBadge = document.getElementById('daily-workload-badge');
     const reminderBanner = document.getElementById('reminder-banner');
     const reminderIcon = document.getElementById('reminder-icon');
     const reminderTitle = document.getElementById('reminder-title');
@@ -1253,11 +1375,6 @@
     const weeklyTotalBadge = document.getElementById('weekly-total-badge');
     const clearDayFilterBtn = document.getElementById('clear-day-filter-btn');
     const weeklyGrid = document.getElementById('weekly-grid');
-    const toggleConsistencyBtn = document.getElementById('toggle-consistency-btn');
-    const toggleConsistencyChevron = document.getElementById('toggle-consistency-chevron');
-    const consistencyPanel = document.getElementById('consistency-panel');
-    const consistencyGrid = document.getElementById('consistency-grid');
-    const consistencyTotalBadge = document.getElementById('consistency-total-badge');
     const toggleArchiveBtn = document.getElementById('toggle-archive-btn');
     const toggleArchiveChevron = document.getElementById('toggle-archive-chevron');
     const archivePanel = document.getElementById('archive-panel');
@@ -1271,6 +1388,17 @@
     const aiAnswerBox = document.getElementById('ai-answer-box');
     const aiAnswerText = document.getElementById('ai-answer-text');
     const aiAnswerCloseBtn = document.getElementById('ai-answer-close-btn');
+    const toggleWeekBtn = document.getElementById('toggle-week-btn');
+    const toggleWeekCaret = document.getElementById('toggle-week-caret');
+    const weekDrawer = document.getElementById('week-drawer');
+    const toggleSearchBtn = document.getElementById('toggle-search-btn');
+    const searchFilterDrawer = document.getElementById('search-filter-drawer');
+    const openAiSheetBtn = document.getElementById('open-ai-sheet-btn');
+    const aiSheetBackdrop = document.getElementById('ai-sheet-backdrop');
+    const aiSheetPanel = document.getElementById('ai-sheet-panel');
+    const closeAiSheetBtn = document.getElementById('close-ai-sheet-btn');
+    const addTaskBackdrop = document.getElementById('add-task-backdrop');
+    const closeAddSheetBtn = document.getElementById('close-add-sheet-btn');
     const toggleFormBtn = document.getElementById('toggle-form-btn');
     const toggleFormChevron = document.getElementById('toggle-form-chevron');
     const addTaskPanel = document.getElementById('add-task-panel');
@@ -1284,6 +1412,10 @@
     const customRepeatRow = document.getElementById('custom-repeat-row');
     const customEveryInput = document.getElementById('routine-custom-every');
     const customUnitInput = document.getElementById('routine-custom-unit');
+    const estimateInput = document.getElementById('routine-estimate');
+    const startDateInput = document.getElementById('routine-start-date');
+    const waitingOnInput = document.getElementById('routine-waiting-on');
+    const myDayInput = document.getElementById('routine-myday');
     const notesInput = document.getElementById('routine-notes');
     const subtasksInput = document.getElementById('routine-subtasks');
     const formError = document.getElementById('form-error');
@@ -1295,6 +1427,9 @@
     const routineSearch = document.getElementById('routine-search');
     const clearSearchBtn = document.getElementById('clear-search-btn');
     const tagFilterBar = document.getElementById('tag-filter-bar');
+    const hiddenWaitingBanner = document.getElementById('hidden-waiting-banner');
+    const hiddenWaitingText = document.getElementById('hidden-waiting-text');
+    const viewWaitingBtn = document.getElementById('view-waiting-btn');
     const routineList = document.getElementById('routine-list');
     const emptyState = document.getElementById('empty-state');
     const emptyTitle = document.getElementById('empty-title');
@@ -1581,42 +1716,6 @@
       showToast(`Exported "${item.title}" to Calendar (.ics).`);
     }
 
-    function renderConsistencyStrip() {
-      if (!consistencyGrid || !consistencyTotalBadge) return;
-      const days = [];
-      let total7 = 0;
-      let maxCount = 1;
-      for (let offset = -6; offset <= 0; offset++) {
-        const iso = getOffsetDateISO(offset);
-        const count = Math.max(0, Number(completionHistory[iso]) || 0);
-        total7 += count;
-        if (count > maxCount) maxCount = count;
-        const dateObj = parseISOToLocalMidnight(iso);
-        const label = offset === 0 ? 'Today' : dateObj.toLocaleDateString(undefined, { weekday: 'short' });
-        days.push({ iso, count, label, isToday: offset === 0 });
-      }
-      consistencyTotalBadge.textContent = `${total7} completed`;
-      consistencyGrid.innerHTML = days
-        .map((d) => {
-          const pct = d.count === 0 ? 12 : Math.max(24, Math.round((d.count / maxCount) * 100));
-          const barColor =
-            d.count === 0
-              ? 'bg-slate-200 dark:bg-slate-800'
-              : d.isToday
-              ? 'bg-indigo-600 dark:bg-indigo-500'
-              : 'bg-emerald-500 dark:bg-emerald-400';
-          return `
-            <div class="flex flex-col items-center gap-1" title="${escapeHTML(formatDisplayDate(d.iso))}: ${d.count} completed">
-              <span class="text-[11px] font-semibold ${d.count > 0 ? 'text-slate-700 dark:text-slate-200' : 'text-slate-400 dark:text-slate-500'}">${d.count}</span>
-              <div class="flex h-12 w-full items-end justify-center rounded-lg bg-slate-50 p-1 dark:bg-slate-800/60">
-                <div class="w-full max-w-[20px] rounded-md transition-all duration-300 ${barColor}" style="height: ${pct}%"></div>
-              </div>
-              <span class="text-[10px] font-medium ${d.isToday ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-400'}">${escapeHTML(d.label)}</span>
-            </div>
-          `;
-        })
-        .join('');
-    }
 
     function updateClearCompletedBtn() {
       if (!clearCompletedBtn) return;
@@ -1834,12 +1933,22 @@
     }
 
     function renderFilterTabs() {
+      const myDayCount = routines.filter(
+        (r) => isMyDay(r) && !isHiddenFromActive(r) && !r.completed && !(isRepeating(r) && r.lastCompletedDate === todayISO)
+      ).length;
+      const waitingCount = routines.filter((r) => isHiddenFromActive(r)).length;
       filterTabs.querySelectorAll('.filter-tab').forEach((btn) => {
-        const isSelected = !focusDueOnly && !selectedWeekDayISO && btn.dataset.filter === activeFilter;
+        const f = btn.dataset.filter;
+        if (f === 'myday') {
+          btn.textContent = myDayCount > 0 ? `★ My Day (${myDayCount})` : '★ My Day';
+        } else if (f === 'waiting') {
+          btn.textContent = waitingCount > 0 ? `Waiting (${waitingCount})` : 'Waiting';
+        }
+        const isSelected = !focusDueOnly && !selectedWeekDayISO && f === activeFilter;
         btn.setAttribute('aria-selected', String(isSelected));
         btn.className = isSelected
-          ? 'filter-tab rounded-lg bg-white px-2.5 py-1 text-slate-900 shadow-sm transition dark:bg-slate-700 dark:text-white'
-          : 'filter-tab rounded-lg px-2.5 py-1 text-slate-500 transition hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200';
+          ? 'filter-tab shrink-0 whitespace-nowrap rounded-full bg-slate-900 px-3 py-1 text-white shadow-sm transition dark:bg-white dark:text-slate-900'
+          : 'filter-tab shrink-0 whitespace-nowrap rounded-full bg-white px-3 py-1 text-slate-500 ring-1 ring-slate-200/90 transition hover:text-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:ring-slate-800 dark:hover:text-slate-200';
       });
     }
 
@@ -1857,9 +1966,33 @@
           ? 'h-full rounded-full bg-emerald-500 transition-all duration-300 ease-out'
           : 'h-full rounded-full bg-indigo-600 transition-all duration-300 ease-out dark:bg-indigo-500';
 
+      if (dailyWorkloadBadge) {
+        const openForWorkload =
+          activeFilter === 'myday' && !focusDueOnly && !selectedWeekDayISO
+            ? routines.filter(
+                (r) =>
+                  isMyDay(r) &&
+                  !isHiddenFromActive(r) &&
+                  !r.completed &&
+                  !(isRepeating(r) && r.lastCompletedDate === todayISO)
+              )
+            : routines.filter((r) => {
+                if (r.completed || isHiddenFromActive(r)) return false;
+                if (isRepeating(r) && r.lastCompletedDate === todayISO) return false;
+                return isMyDay(r) || r.dueDate === todayISO || (r.dueDate && r.dueDate < todayISO);
+              });
+        const totalMins = openForWorkload.reduce((sum, r) => sum + (Number(r.estimateMinutes) || 0), 0);
+        if (totalMins > 0) {
+          const prefix = activeFilter === 'myday' && !focusDueOnly && !selectedWeekDayISO ? 'My Day' : 'Est. today';
+          dailyWorkloadBadge.textContent = `${prefix}: ${formatMinutes(totalMins)}`;
+          dailyWorkloadBadge.classList.remove('hidden');
+        } else {
+          dailyWorkloadBadge.classList.add('hidden');
+        }
+      }
+
       renderReminderBanner();
       renderWeeklyView();
-      renderConsistencyStrip();
       renderFilterTabs();
       renderTagFilterBar();
       updateClearCompletedBtn();
@@ -1880,7 +2013,10 @@
         return (a.reminderTime || '99:99').localeCompare(b.reminderTime || '99:99');
       });
 
+      const trimmedQuery = searchQuery.trim().toLowerCase();
+      const hiddenWaitingCount = sorted.filter((r) => isHiddenFromActive(r)).length;
       let visible = sorted;
+
       if (selectedWeekDayISO) {
         visible = sorted.filter(
           (r) => !isDailyRepeat(r) && !r.completed && r.dueDate === selectedWeekDayISO
@@ -1888,23 +2024,52 @@
         listHeading.textContent = `Non-Daily · ${formatDisplayDate(selectedWeekDayISO)}`;
       } else if (focusDueOnly) {
         visible = sorted.filter((r) => {
+          if (isHiddenFromActive(r)) return false;
           const key = getDueStatus(r).key;
           return key === 'overdue' || key === 'today';
         });
         listHeading.textContent = 'Due & Overdue';
+      } else if (activeFilter === 'myday') {
+        visible = sorted.filter((r) => isMyDay(r) && (!isHiddenFromActive(r) || Boolean(trimmedQuery)));
+        listHeading.textContent = 'My Day · Top Focus';
+      } else if (activeFilter === 'waiting') {
+        visible = sorted.filter((r) => isHiddenFromActive(r));
+        listHeading.textContent = 'Waiting & Scheduled';
       } else if (activeFilter === 'todo') {
         visible = sorted.filter(
-          (r) => !isDailyRepeat(r) && !r.completed && !(isRepeating(r) && r.lastCompletedDate === todayISO)
+          (r) =>
+            !isDailyRepeat(r) &&
+            !r.completed &&
+            !(isRepeating(r) && r.lastCompletedDate === todayISO) &&
+            (!isHiddenFromActive(r) || Boolean(trimmedQuery))
         );
         listHeading.textContent = 'To-Do (Non-Daily)';
       } else if (activeFilter === 'daily') {
-        visible = sorted.filter((r) => isDailyRepeat(r));
+        visible = sorted.filter((r) => isDailyRepeat(r) && (!isHiddenFromActive(r) || Boolean(trimmedQuery)));
         listHeading.textContent = 'Daily Habits';
       } else if (activeFilter === 'completed') {
         visible = sorted.filter((r) => r.completed || r.lastCompletedDate === todayISO);
         listHeading.textContent = 'Completed Today';
       } else {
+        visible = trimmedQuery ? sorted : sorted.filter((r) => !isHiddenFromActive(r));
         listHeading.textContent = 'Your Tasks';
+      }
+
+      if (hiddenWaitingBanner && hiddenWaitingText) {
+        const showHiddenBanner =
+          hiddenWaitingCount > 0 &&
+          !trimmedQuery &&
+          !selectedWeekDayISO &&
+          activeFilter !== 'waiting' &&
+          activeFilter !== 'completed';
+        if (showHiddenBanner) {
+          hiddenWaitingText.textContent = `${hiddenWaitingCount} ${hiddenWaitingCount === 1 ? 'task' : 'tasks'} hidden (waiting or scheduled for later)`;
+          hiddenWaitingBanner.classList.remove('hidden');
+          hiddenWaitingBanner.classList.add('flex');
+        } else {
+          hiddenWaitingBanner.classList.add('hidden');
+          hiddenWaitingBanner.classList.remove('flex');
+        }
       }
 
       if (activeCategory !== 'all') {
@@ -1915,12 +2080,12 @@
         visible = visible.filter((r) => extractTags(r).includes(activeTag));
       }
 
-      const trimmedQuery = searchQuery.trim().toLowerCase();
       if (trimmedQuery) {
         visible = visible.filter(
           (r) =>
             r.title.toLowerCase().includes(trimmedQuery) ||
             (r.notes && r.notes.toLowerCase().includes(trimmedQuery)) ||
+            (r.waitingOn && r.waitingOn.toLowerCase().includes(trimmedQuery)) ||
             (Array.isArray(r.subtasks) && r.subtasks.some((s) => s.text.toLowerCase().includes(trimmedQuery)))
         );
       }
@@ -1939,6 +2104,12 @@
         } else if (focusDueOnly) {
           emptyTitle.textContent = 'Nothing urgent right now.';
           emptySubtitle.textContent = 'All overdue and due-today items are complete.';
+        } else if (activeFilter === 'myday') {
+          emptyTitle.textContent = 'No tasks starred for My Day yet.';
+          emptySubtitle.textContent = 'Tap the ★ star on up to 3 tasks to lock in your daily focus.';
+        } else if (activeFilter === 'waiting') {
+          emptyTitle.textContent = 'Nothing waiting or deferred.';
+          emptySubtitle.textContent = 'Set a future Start Date or Waiting On note to tuck tasks away until ready.';
         } else if (activeFilter === 'todo') {
           emptyTitle.textContent = 'No open non-daily tasks.';
           emptySubtitle.textContent = 'You are all caught up on your non-daily to-do list.';
@@ -2038,6 +2209,34 @@
                       <option value="years" ${item.customUnit === 'years' ? 'selected' : ''}>years</option>
                     </select>
                   </div>
+                  <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <select
+                      name="estimateMinutes"
+                      aria-label="Time estimate"
+                      class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    >
+                      <option value="0" ${!item.estimateMinutes ? 'selected' : ''}>No estimate</option>
+                      <option value="15" ${item.estimateMinutes === 15 ? 'selected' : ''}>15 min</option>
+                      <option value="30" ${item.estimateMinutes === 30 ? 'selected' : ''}>30 min</option>
+                      <option value="60" ${item.estimateMinutes === 60 ? 'selected' : ''}>1 hr</option>
+                      <option value="120" ${item.estimateMinutes === 120 ? 'selected' : ''}>2 hr</option>
+                    </select>
+                    <input
+                      type="date"
+                      name="startDate"
+                      aria-label="Start date (hide until)"
+                      title="Start date (hide until)"
+                      value="${escapeHTML(item.startDate || '')}"
+                      class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    />
+                    <input
+                      type="text"
+                      name="waitingOn"
+                      placeholder="Waiting on (optional)..."
+                      value="${escapeHTML(item.waitingOn || '')}"
+                      class="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500"
+                    />
+                  </div>
                   <textarea
                     name="notes"
                     rows="2"
@@ -2050,7 +2249,17 @@
                     placeholder="Optional subtasks (one step per line)..."
                     class="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500"
                   >${escapeHTML((item.subtasks || []).map((s) => s.text).join('\n'))}</textarea>
-                  <div class="flex items-center justify-end gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        name="myDay"
+                        ${isMyDay(item) ? 'checked' : ''}
+                        class="h-3.5 w-3.5 cursor-pointer rounded border-slate-300 text-amber-500 focus:ring-amber-400 dark:border-slate-600 dark:bg-slate-800"
+                      />
+                      <span>Star for My Day</span>
+                    </label>
+                    <div class="flex items-center gap-2">
                     <button
                       type="button"
                       class="cancel-edit-btn rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700 dark:hover:bg-slate-700"
@@ -2063,6 +2272,7 @@
                     >
                       Save
                     </button>
+                    </div>
                   </div>
                 </form>
               </li>
@@ -2134,6 +2344,41 @@
                 }">${subtasksDoneCount}/${subtasks.length} steps</span>`
               : '';
 
+          const estimateLabel = formatMinutes(item.estimateMinutes);
+          const estimateBadgeHTML = estimateLabel
+            ? `<span class="inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">
+                <svg class="h-3 w-3 text-slate-400 dark:text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clip-rule="evenodd" />
+                </svg>
+                ${escapeHTML(estimateLabel)}
+              </span>`
+            : '';
+
+          const waitingBadgeHTML = isWaitingOn(item)
+            ? `<span class="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-200 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-800">Waiting: ${escapeHTML(item.waitingOn.trim())}</span>`
+            : '';
+
+          const startBadgeHTML = isFutureStart(item)
+            ? `<span class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700">Starts ${escapeHTML(formatShortDate(item.startDate))}</span>`
+            : '';
+
+          const starredToday = isMyDay(item);
+          const myDayStarBtnHTML = `
+            <button
+              type="button"
+              class="myday-btn inline-flex h-8 w-8 items-center justify-center rounded-lg transition focus:outline-none focus:ring-2 focus:ring-amber-400/40 ${
+                starredToday
+                  ? 'text-amber-500 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/50'
+                  : 'text-slate-300 hover:bg-amber-50 hover:text-amber-500 dark:text-slate-600 dark:hover:bg-amber-950/50 dark:hover:text-amber-400'
+              }"
+              aria-label="${starredToday ? 'Remove from My Day' : 'Add to My Day'}: ${escapeHTML(item.title)}"
+              title="${starredToday ? 'In My Day (click to unstar)' : 'Star for My Day focus'}"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="${starredToday ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${starredToday ? '0' : '1.6'}" aria-hidden="true">
+                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+              </svg>
+            </button>`;
+
           const subtasksListHTML =
             subtasks.length > 0
               ? `<ul class="mt-2 ml-8 space-y-1 border-l-2 border-slate-200 pl-3 dark:border-slate-700">${subtasks
@@ -2173,9 +2418,19 @@
                   .join('')
               : '';
 
+          const resumeWaitingBtnHTML = isHiddenFromActive(item)
+            ? `<button
+                type="button"
+                class="clear-waiting-btn rounded-full bg-violet-50 px-2.5 py-0.5 text-[11px] font-semibold text-violet-700 ring-1 ring-inset ring-violet-200 transition hover:bg-violet-100 dark:bg-violet-950/70 dark:text-violet-300 dark:ring-violet-800"
+              >
+                Resume now
+              </button>`
+            : '';
+
           const quickRescheduleHTML =
-            (!item.completed && !isDoneToday) || taskTagsHTML
+            (!item.completed && !isDoneToday) || taskTagsHTML || resumeWaitingBtnHTML
               ? `<div class="mt-2 ml-8 flex flex-wrap items-center gap-1.5">
+                  ${resumeWaitingBtnHTML}
                   ${
                     !item.completed && !isDoneToday
                       ? `<button
@@ -2210,69 +2465,128 @@
                 </button>`
               : '';
 
+          const isExpanded = expandedId === item.id;
+          const catDotMap = {
+            work: 'bg-sky-500',
+            personal: 'bg-indigo-500',
+            finance: 'bg-emerald-500',
+            health: 'bg-rose-500',
+            home: 'bg-amber-500'
+          };
+          const catDotClass = catDotMap[item.category || 'personal'] || 'bg-slate-400';
+
+          const inlineMetaParts = [
+            status.key === 'overdue'
+              ? `<span class="font-semibold text-rose-600 dark:text-rose-400">${escapeHTML(status.label)}</span>`
+              : item.dueDate
+              ? escapeHTML(formatDisplayDate(item.dueDate))
+              : 'No date',
+            item.reminderTime ? escapeHTML(formatDisplayTime(item.reminderTime)) : '',
+            estimateLabel ? escapeHTML(estimateLabel) : '',
+            subtasks.length > 0 ? `${subtasksDoneCount}/${subtasks.length} steps` : '',
+            isWaitingOn(item) ? `<span class="font-medium text-violet-600 dark:text-violet-400">Waiting: ${escapeHTML(item.waitingOn.trim())}</span>` : '',
+            isFutureStart(item) ? `Starts ${escapeHTML(formatShortDate(item.startDate))}` : '',
+            repeatLabel ? escapeHTML(repeatLabel) + (item.streak > 0 ? ` · ${item.streak}x` : '') : ''
+          ].filter(Boolean).join(' · ');
+
+          const expandedDetailHTML = isExpanded
+            ? `<div class="mt-3 ml-8 space-y-2.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  ${categoryBadgeHTML}
+                  ${priorityBadgeHTML}
+                  ${badgeHTML}
+                  ${estimateBadgeHTML}
+                  ${waitingBadgeHTML}
+                  ${startBadgeHTML}
+                  ${repeatMeta}
+                  ${subtasksBadgeHTML}
+                </div>
+                ${notesHTML}
+                ${subtasksListHTML ? subtasksListHTML.replace('ml-8', 'ml-0') : ''}
+                ${quickRescheduleHTML ? quickRescheduleHTML.replace('ml-8', 'ml-0') : ''}
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  ${
+                    item.completed && !isRepeating(item)
+                      ? `<button
+                          type="button"
+                          class="archive-single-btn inline-flex items-center gap-1 rounded-lg bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800"
+                          aria-label="Permanently archive ${escapeHTML(item.title)}"
+                        >
+                          Archive &amp; Pin
+                        </button>`
+                      : ''
+                  }
+                  ${
+                    item.dueDate && !item.completed
+                      ? `<button
+                          type="button"
+                          class="ics-btn inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200 transition hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800"
+                          aria-label="Add ${escapeHTML(item.title)} to Calendar"
+                        >
+                          + Calendar (.ics)
+                        </button>`
+                      : ''
+                  }
+                  <button
+                    type="button"
+                    class="edit-btn inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-indigo-950 dark:hover:text-indigo-300"
+                    aria-label="Edit ${escapeHTML(item.title)}"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    class="delete-btn ml-auto inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                    aria-label="Delete ${escapeHTML(item.title)}"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>`
+            : '';
+
           return `
-            <li class="flex items-start justify-between gap-2 px-5 py-3.5 transition ${rowTint}" data-id="${item.id}">
-              <div class="min-w-0 flex-1">
-                <label class="flex cursor-pointer items-start gap-3.5">
+            <li class="swipe-row relative overflow-hidden" data-id="${item.id}">
+              <div class="swipe-bg-left pointer-events-none absolute inset-y-0 left-0 flex w-full items-center bg-emerald-500 pl-5 text-xs font-semibold text-white">
+                <svg class="mr-1.5 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
+                </svg>
+                ${item.completed || isDoneToday ? 'Undo Done' : 'Complete'}
+              </div>
+              <div class="swipe-bg-right absolute inset-y-0 right-0 flex items-stretch">
+                <button
+                  type="button"
+                  class="swipe-tomorrow-btn flex w-[72px] flex-col items-center justify-center bg-indigo-600 px-2 text-[11px] font-semibold text-white transition active:bg-indigo-700"
+                >
+                  Tomorrow
+                </button>
+                <button
+                  type="button"
+                  class="swipe-delete-btn flex w-[72px] flex-col items-center justify-center bg-rose-600 px-2 text-[11px] font-semibold text-white transition active:bg-rose-700"
+                >
+                  Delete
+                </button>
+              </div>
+              <div class="swipe-card relative z-10 bg-white px-4 py-3 transition hover:bg-slate-50/70 dark:bg-slate-900 dark:hover:bg-slate-800/40">
+                <div class="flex items-start gap-3">
                   <input
                     type="checkbox"
-                    class="routine-checkbox mt-0.5 h-5 w-5 cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
+                    aria-label="Mark ${escapeHTML(item.title)} complete"
+                    class="routine-checkbox mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-full border-slate-300 text-indigo-600 focus:ring-indigo-500 dark:border-slate-600 dark:bg-slate-800"
                     ${checkedAttr}
                   />
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" class="expand-row-btn min-w-0 flex-1 text-left focus:outline-none">
+                    <div class="flex items-center gap-1.5">
+                      <span class="h-1.5 w-1.5 shrink-0 rounded-full ${catDotClass}" title="${categoryMeta.label}"></span>
                       <p class="${titleClass} break-words">${escapeHTML(item.title)}</p>
-                      ${categoryBadgeHTML}
-                      ${priorityBadgeHTML}
-                      ${badgeHTML}
-                      ${repeatMeta}
-                      ${subtasksBadgeHTML}
                     </div>
-                    <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">Due: ${escapeHTML(formatDisplayDate(item.dueDate))}${timeLabel}</p>
-                    ${notesHTML}
+                    <p class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">${inlineMetaParts}</p>
+                  </button>
+                  <div class="flex shrink-0 items-center">
+                    ${myDayStarBtnHTML}
                   </div>
-                </label>
-                ${subtasksListHTML}
-                ${quickRescheduleHTML}
-              </div>
-              <div class="flex shrink-0 items-center gap-1">
-                ${
-                  item.completed && !isRepeating(item)
-                    ? `<button
-                        type="button"
-                        class="archive-single-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-amber-50 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/30 dark:hover:bg-amber-950 dark:hover:text-amber-400"
-                        aria-label="Permanently archive ${escapeHTML(item.title)}"
-                        title="Archive &amp; pin permanently"
-                      >
-                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                          <path d="M2 3a1 1 0 00-1 1v1a1 1 0 001 1h16a1 1 0 001-1V4a1 1 0 00-1-1H2z" />
-                          <path fill-rule="evenodd" d="M2 7.5h16l-.811 7.71a2 2 0 01-1.99 1.79H4.802a2 2 0 01-1.99-1.79L2 7.5zM7 11a1 1 0 011-1h4a1 1 0 110 2H8a1 1 0 01-1-1z" clip-rule="evenodd" />
-                        </svg>
-                      </button>`
-                    : ''
-                }
-                ${icsBtnHTML}
-                <button
-                  type="button"
-                  class="edit-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:hover:bg-indigo-950 dark:hover:text-indigo-400"
-                  aria-label="Edit ${escapeHTML(item.title)}"
-                  title="Edit task"
-                >
-                  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M5.433 13.917l1.262-3.155A4 4 0 017.58 9.42l6.92-6.918a2.121 2.121 0 013 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 01-.65-.65z" />
-                    <path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0010 3H4.75A2.75 2.75 0 002 5.75v9.5A2.75 2.75 0 004.75 18h9.5A2.75 2.75 0 0017 15.25V10a.75.75 0 00-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5z" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  class="delete-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-500/30 dark:hover:bg-rose-950 dark:hover:text-rose-400"
-                  aria-label="Delete ${escapeHTML(item.title)}"
-                  title="Remove task"
-                >
-                  <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-                  </svg>
-                </button>
+                </div>
+                ${expandedDetailHTML}
               </div>
             </li>
           `;
@@ -2285,11 +2599,53 @@
     // --- 5. Event Listeners ---
     function setFormExpanded(expanded) {
       addTaskPanel.classList.toggle('hidden', !expanded);
+      if (addTaskBackdrop) addTaskBackdrop.classList.toggle('hidden', !expanded);
       toggleFormBtn.setAttribute('aria-expanded', String(expanded));
-      toggleFormChevron.classList.toggle('rotate-180', expanded);
+      if (toggleFormChevron) toggleFormChevron.classList.toggle('rotate-180', expanded);
       if (expanded) {
-        titleInput.focus();
+        setAiSheetOpen(false);
+        setTimeout(() => titleInput.focus(), 60);
       }
+    }
+
+    function setAiSheetOpen(open) {
+      if (!aiSheetPanel || !aiSheetBackdrop) return;
+      aiSheetPanel.classList.toggle('hidden', !open);
+      aiSheetBackdrop.classList.toggle('hidden', !open);
+      if (open) {
+        addTaskPanel.classList.add('hidden');
+        if (addTaskBackdrop) addTaskBackdrop.classList.add('hidden');
+        toggleFormBtn.setAttribute('aria-expanded', 'false');
+        if (aiCommandInput && !aiCommandInput.disabled) {
+          setTimeout(() => aiCommandInput.focus(), 60);
+        }
+      }
+    }
+
+    if (closeAddSheetBtn) closeAddSheetBtn.addEventListener('click', () => setFormExpanded(false));
+    if (addTaskBackdrop) addTaskBackdrop.addEventListener('click', () => setFormExpanded(false));
+    if (openAiSheetBtn) openAiSheetBtn.addEventListener('click', () => setAiSheetOpen(true));
+    if (closeAiSheetBtn) closeAiSheetBtn.addEventListener('click', () => setAiSheetOpen(false));
+    if (aiSheetBackdrop) aiSheetBackdrop.addEventListener('click', () => setAiSheetOpen(false));
+
+    if (toggleWeekBtn && weekDrawer) {
+      toggleWeekBtn.addEventListener('click', () => {
+        const willOpen = weekDrawer.classList.contains('hidden');
+        weekDrawer.classList.toggle('hidden', !willOpen);
+        toggleWeekBtn.setAttribute('aria-expanded', String(willOpen));
+        if (toggleWeekCaret) toggleWeekCaret.textContent = willOpen ? '▴' : '▾';
+      });
+    }
+
+    if (toggleSearchBtn && searchFilterDrawer) {
+      toggleSearchBtn.addEventListener('click', () => {
+        const willOpen = searchFilterDrawer.classList.contains('hidden');
+        searchFilterDrawer.classList.toggle('hidden', !willOpen);
+        toggleSearchBtn.setAttribute('aria-expanded', String(willOpen));
+        if (willOpen && routineSearch) {
+          setTimeout(() => routineSearch.focus(), 40);
+        }
+      });
     }
 
     toggleFormBtn.addEventListener('click', () => {
@@ -2297,14 +2653,6 @@
       setFormExpanded(isHidden);
     });
 
-    if (toggleConsistencyBtn && consistencyPanel && toggleConsistencyChevron) {
-      toggleConsistencyBtn.addEventListener('click', () => {
-        const willExpand = consistencyPanel.classList.contains('hidden');
-        consistencyPanel.classList.toggle('hidden', !willExpand);
-        toggleConsistencyBtn.setAttribute('aria-expanded', String(willExpand));
-        toggleConsistencyChevron.classList.toggle('rotate-180', willExpand);
-      });
-    }
     themeToggleBtn.addEventListener('click', () => {
       currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
       applyTheme(currentTheme);
@@ -2599,6 +2947,10 @@
       const repeatType = repeatInput.value;
       const customEvery = Math.max(1, Number(customEveryInput.value) || 1);
       const customUnit = customUnitInput.value;
+      const estimateMinutes = estimateInput ? Math.max(0, Number(estimateInput.value) || 0) : 0;
+      const startDate = startDateInput ? startDateInput.value : '';
+      const waitingOn = waitingOnInput ? waitingOnInput.value.trim() : '';
+      const myDayDate = myDayInput && myDayInput.checked ? todayISO : '';
       const notes = notesInput.value.trim();
       const subtasks = parseSubtasksText(subtasksInput.value);
 
@@ -2623,7 +2975,11 @@
         customEvery,
         customUnit,
         streak: 0,
-        lastCompletedDate: null
+        lastCompletedDate: null,
+        myDayDate,
+        estimateMinutes,
+        startDate,
+        waitingOn
       };
       routines.unshift(newRoutine);
       saveRoutines();
@@ -2644,6 +3000,10 @@
       priorityInput.value = 'med';
       repeatInput.value = 'none';
       syncAddFormCustomRow();
+      if (estimateInput) estimateInput.value = '0';
+      if (startDateInput) startDateInput.value = '';
+      if (waitingOnInput) waitingOnInput.value = '';
+      if (myDayInput) myDayInput.checked = false;
       notesInput.value = '';
       subtasksInput.value = '';
       setFormExpanded(false);
@@ -2655,6 +3015,15 @@
         formError.classList.add('hidden');
       }
     });
+
+    if (viewWaitingBtn) {
+      viewWaitingBtn.addEventListener('click', () => {
+        focusDueOnly = false;
+        selectedWeekDayISO = null;
+        activeFilter = 'waiting';
+        render();
+      });
+    }
 
     if (tagFilterBar) {
       tagFilterBar.addEventListener('click', (event) => {
@@ -2683,6 +3052,12 @@
       const li = event.target.closest('li[data-id]');
       if (!li) return;
       const id = Number(li.dataset.id);
+
+      if (event.target.closest('.expand-row-btn')) {
+        expandedId = expandedId === id ? null : id;
+        render();
+        return;
+      }
 
       if (event.target.closest('.archive-single-btn')) {
         const idx = routines.findIndex((r) => r.id === id);
@@ -2716,11 +3091,77 @@
         return;
       }
 
-      if (event.target.closest('.delete-btn')) {
-        if (editingId === id) editingId = null;
-        routines = routines.filter((r) => r.id !== id);
+      if (event.target.closest('.myday-btn')) {
+        const target = routines.find((r) => r.id === id);
+        if (!target) return;
+        const adding = !isMyDay(target);
+        target.myDayDate = adding ? todayISO : '';
         saveRoutines();
         render();
+        const count = routines.filter(
+          (r) => isMyDay(r) && !isHiddenFromActive(r) && !r.completed && !(isRepeating(r) && r.lastCompletedDate === todayISO)
+        ).length;
+        if (adding) {
+          showToast(
+            count <= 3
+              ? `Starred "${target.title}" for My Day (${count}/3 focus).`
+              : `Starred "${target.title}" (${count} in My Day — top 3 works best).`
+          );
+        } else {
+          showToast(`Removed "${target.title}" from My Day.`);
+        }
+        return;
+      }
+
+      if (event.target.closest('.clear-waiting-btn')) {
+        const target = routines.find((r) => r.id === id);
+        if (!target) return;
+        const prevWaiting = target.waitingOn;
+        const prevStart = target.startDate;
+        target.waitingOn = '';
+        if (target.startDate && target.startDate > todayISO) {
+          target.startDate = '';
+        }
+        saveRoutines();
+        render();
+        showToast(`Moved "${target.title}" back to active tasks.`, () => {
+          target.waitingOn = prevWaiting;
+          target.startDate = prevStart;
+          saveRoutines();
+          render();
+        });
+        return;
+      }
+
+      if (event.target.closest('.swipe-tomorrow-btn')) {
+        const target = routines.find((r) => r.id === id);
+        if (!target) return;
+        const prevDate = target.dueDate;
+        target.dueDate = getOffsetDateISO(1);
+        dismissedAlertIds.delete(id);
+        saveRoutines();
+        render();
+        showToast(`Moved "${target.title}" to tomorrow.`, () => {
+          target.dueDate = prevDate;
+          saveRoutines();
+          render();
+        });
+        return;
+      }
+
+      if (event.target.closest('.delete-btn') || event.target.closest('.swipe-delete-btn')) {
+        const idx = routines.findIndex((r) => r.id === id);
+        if (idx === -1) return;
+        const removed = routines[idx];
+        if (editingId === id) editingId = null;
+        routines.splice(idx, 1);
+        saveRoutines();
+        render();
+        showToast(`Deleted "${removed.title}".`, () => {
+          routines.splice(idx, 0, removed);
+          saveRoutines();
+          render();
+        });
         return;
       }
 
@@ -2797,6 +3238,12 @@
       target.repeatType = form.elements.repeatType.value;
       target.customEvery = Math.max(1, Number(form.elements.customEvery.value) || 1);
       target.customUnit = form.elements.customUnit.value;
+      target.estimateMinutes = form.elements.estimateMinutes ? Math.max(0, Number(form.elements.estimateMinutes.value) || 0) : 0;
+      target.startDate = form.elements.startDate ? form.elements.startDate.value : '';
+      target.waitingOn = form.elements.waitingOn ? form.elements.waitingOn.value.trim() : '';
+      if (form.elements.myDay) {
+        target.myDayDate = form.elements.myDay.checked ? todayISO : '';
+      }
       target.notes = form.elements.notes.value.trim();
       target.subtasks = parseSubtasksText(form.elements.subtasks ? form.elements.subtasks.value : '', target.subtasks);
       dismissedAlertIds.delete(id);
@@ -2844,6 +3291,173 @@
       const id = Number(li.dataset.id);
       toggleRoutineCompletion(id, event.target.checked);
     });
+
+    // Mobile Swipe Actions (Swipe right to complete, left to reveal Tomorrow / Delete)
+    let openSwipeCard = null;
+    let swipeState = null;
+
+    function closeOpenSwipeCard(exceptCard = null) {
+      if (openSwipeCard && openSwipeCard !== exceptCard) {
+        openSwipeCard.style.transition = 'transform 160ms ease-out';
+        openSwipeCard.style.transform = 'translateX(0px)';
+        openSwipeCard.dataset.swipeOpen = 'false';
+        openSwipeCard = null;
+      }
+    }
+
+    routineList.addEventListener(
+      'touchstart',
+      (event) => {
+        if (!event.touches || event.touches.length !== 1) return;
+        const card = event.target.closest('.swipe-card');
+        if (!card) return;
+        if (event.target.closest('input, textarea, select, form')) return;
+        closeOpenSwipeCard(card);
+        const touch = event.touches[0];
+        swipeState = {
+          card,
+          li: card.closest('li[data-id]'),
+          startX: touch.clientX,
+          startY: touch.clientY,
+          dx: 0,
+          lockedHorizontal: false,
+          wasOpen: card.dataset.swipeOpen === 'true'
+        };
+      },
+      { passive: true }
+    );
+
+    routineList.addEventListener(
+      'touchmove',
+      (event) => {
+        if (!swipeState || !event.touches || event.touches.length !== 1) return;
+        const touch = event.touches[0];
+        const dx = touch.clientX - swipeState.startX;
+        const dy = touch.clientY - swipeState.startY;
+        if (!swipeState.lockedHorizontal) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            swipeState = null;
+            return;
+          }
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+            swipeState.lockedHorizontal = true;
+            swipeState.card.style.transition = 'none';
+          } else {
+            return;
+          }
+        }
+        swipeState.dx = dx;
+        const baseOffset = swipeState.wasOpen ? -144 : 0;
+        const nextX = Math.max(-160, Math.min(120, baseOffset + dx));
+        swipeState.card.style.transform = `translateX(${nextX}px)`;
+      },
+      { passive: true }
+    );
+
+    function finishSwipe() {
+      if (!swipeState) return;
+      const { card, li, dx, lockedHorizontal, wasOpen } = swipeState;
+      swipeState = null;
+      if (!lockedHorizontal) return;
+
+      card.style.transition = 'transform 160ms ease-out';
+      const baseOffset = wasOpen ? -144 : 0;
+      const finalX = baseOffset + dx;
+
+      if (!wasOpen && finalX > 84 && li) {
+        const id = Number(li.dataset.id);
+        const target = routines.find((r) => r.id === id);
+        card.style.transform = 'translateX(0px)';
+        card.dataset.swipeOpen = 'false';
+        if (target) {
+          const isCurrentlyDone = Boolean(target.completed || (isRepeating(target) && target.lastCompletedDate === todayISO));
+          toggleRoutineCompletion(id, !isCurrentlyDone);
+          if (!isRepeating(target)) {
+            showToast(
+              !isCurrentlyDone ? `Completed "${target.title}".` : `Reopened "${target.title}".`,
+              () => toggleRoutineCompletion(id, isCurrentlyDone)
+            );
+          }
+        }
+        return;
+      }
+
+      if (finalX < -56) {
+        card.style.transform = 'translateX(-144px)';
+        card.dataset.swipeOpen = 'true';
+        openSwipeCard = card;
+      } else {
+        card.style.transform = 'translateX(0px)';
+        card.dataset.swipeOpen = 'false';
+        if (openSwipeCard === card) openSwipeCard = null;
+      }
+    }
+
+    routineList.addEventListener('touchend', finishSwipe, { passive: true });
+    routineList.addEventListener('touchcancel', finishSwipe, { passive: true });
+
+    let suppressNextClick = false;
+    routineList.addEventListener('mousedown', (event) => {
+      if (event.button !== 0) return;
+      const card = event.target.closest('.swipe-card');
+      if (!card) return;
+      if (event.target.closest('input, textarea, select, form, .myday-btn, .swipe-tomorrow-btn, .swipe-delete-btn, .edit-btn, .delete-btn, .ics-btn, .archive-single-btn, .clear-waiting-btn, .reschedule-tomorrow-btn, .reschedule-week-btn, .task-tag-btn')) return;
+      closeOpenSwipeCard(card);
+      swipeState = {
+        card,
+        li: card.closest('li[data-id]'),
+        startX: event.clientX,
+        startY: event.clientY,
+        dx: 0,
+        lockedHorizontal: false,
+        wasOpen: card.dataset.swipeOpen === 'true',
+        isMouse: true
+      };
+    });
+
+    window.addEventListener('mousemove', (event) => {
+      if (!swipeState || !swipeState.isMouse) return;
+      const dx = event.clientX - swipeState.startX;
+      const dy = event.clientY - swipeState.startY;
+      if (!swipeState.lockedHorizontal) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+          swipeState = null;
+          return;
+        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+          swipeState.lockedHorizontal = true;
+          swipeState.card.style.transition = 'none';
+        } else {
+          return;
+        }
+      }
+      swipeState.dx = dx;
+      const baseOffset = swipeState.wasOpen ? -144 : 0;
+      const nextX = Math.max(-160, Math.min(120, baseOffset + dx));
+      swipeState.card.style.transform = `translateX(${nextX}px)`;
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!swipeState || !swipeState.isMouse) return;
+      if (swipeState.lockedHorizontal) {
+        suppressNextClick = true;
+        setTimeout(() => {
+          suppressNextClick = false;
+        }, 60);
+      }
+      finishSwipe();
+    });
+
+    routineList.addEventListener(
+      'click',
+      (event) => {
+        if (suppressNextClick) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      },
+      true
+    );
 
     if (reminderIntervalId) clearInterval(reminderIntervalId);
     reminderIntervalId = setInterval(checkTimeReminders, 15000);
@@ -3333,6 +3947,10 @@
             customUnit: validUnits.has(act.customUnit) ? act.customUnit : 'weeks',
             notes: String(act.notes || '').trim(),
             subtasks: Array.isArray(act.subtasks) ? normalizeSubtasks(act.subtasks) : [],
+            myDayDate: act.myDay ? todayISO : '',
+            estimateMinutes: Math.max(0, Math.round(Number(act.estimateMinutes) || 0)),
+            startDate: /^\d{4}-\d{2}-\d{2}$/.test(String(act.startDate || '')) ? act.startDate : '',
+            waitingOn: String(act.waitingOn || '').trim(),
             completed: false,
             streak: 0,
             lastCompletedDate: null
@@ -3359,6 +3977,14 @@
           }
           if (typeof f.notes === 'string') target.notes = f.notes.trim();
           if (Array.isArray(f.subtasks)) target.subtasks = normalizeSubtasks(f.subtasks);
+          if (typeof f.myDay === 'boolean') target.myDayDate = f.myDay ? todayISO : '';
+          if (f.estimateMinutes !== undefined && !Number.isNaN(Number(f.estimateMinutes))) {
+            target.estimateMinutes = Math.max(0, Math.round(Number(f.estimateMinutes)));
+          }
+          if (typeof f.startDate === 'string' && (f.startDate === '' || /^\d{4}-\d{2}-\d{2}$/.test(f.startDate))) {
+            target.startDate = f.startDate;
+          }
+          if (typeof f.waitingOn === 'string') target.waitingOn = f.waitingOn.trim();
           updated += 1;
         } else if (type === 'complete') {
           const target = routines.find((r) => r.id === Number(act.id));
@@ -3417,6 +4043,10 @@
         priority: r.priority,
         repeatType: r.repeatType,
         completed: !!r.completed,
+        myDay: isMyDay(r),
+        estimateMinutes: r.estimateMinutes || 0,
+        startDate: r.startDate || '',
+        waitingOn: r.waitingOn || '',
         notes: r.notes || '',
         subtasks: (r.subtasks || []).map((s) => ({ text: s.text, done: !!s.done }))
       }));
@@ -3426,8 +4056,8 @@
         `Convert the user's request into a JSON object with this exact shape:`,
         `{"summary": "short 1-sentence confirmation or headline", "answer": "optional concise multi-line briefing or direct answer for read-only questions or daily plans; empty string when only editing tasks", "actions": [ ... ]}`,
         `Supported action objects (leave "actions": [] for read-only questions, summaries, or "Plan My Day" briefings):`,
-        `- {"action":"add","title":"...","dueDate":"YYYY-MM-DD","reminderTime":"HH:MM or empty","category":"personal|health|work|finance|home","priority":"low|med|high","repeatType":"none|daily|weekly|monthly|quarterly|yearly|custom","customEvery":2,"customUnit":"days|weeks|months|years","notes":"","subtasks":["step 1","step 2"]}`,
-        `- {"action":"update","id":123,"fields":{"title":"...","dueDate":"YYYY-MM-DD","reminderTime":"HH:MM","category":"...","priority":"low|med|high","repeatType":"...","notes":"..."}}`,
+        `- {"action":"add","title":"...","dueDate":"YYYY-MM-DD","reminderTime":"HH:MM or empty","category":"personal|health|work|finance|home","priority":"low|med|high","repeatType":"none|daily|weekly|monthly|quarterly|yearly|custom","customEvery":2,"customUnit":"days|weeks|months|years","estimateMinutes":30,"startDate":"YYYY-MM-DD or empty","waitingOn":"","myDay":false,"notes":"","subtasks":["step 1","step 2"]}`,
+        `- {"action":"update","id":123,"fields":{"title":"...","dueDate":"YYYY-MM-DD","reminderTime":"HH:MM","category":"...","priority":"low|med|high","repeatType":"...","estimateMinutes":30,"startDate":"","waitingOn":"","myDay":true,"notes":"..."}}`,
         `- {"action":"complete","id":123,"completed":true}`,
         `- {"action":"delete","id":123}`,
         `Rules: Use todayISO (${todayISO}) as default dueDate for new tasks unless another date/day is mentioned. Resolve relative dates accurately from ${todayWeekday} ${todayISO}. Default repeatType is "none", category is "personal", priority is "med". For questions like "Plan my day", "What's overdue?", or "Summarize this week", keep "actions": [] and write a crisp, prioritized plain-text briefing in "answer" using bullet points (•).`,
