@@ -25,6 +25,26 @@
       padding-top: env(safe-area-inset-top);
       padding-bottom: env(safe-area-inset-bottom);
     }
+    html, body {
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    input[type="date"],
+    input[type="time"] {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 2.625rem;
+    }
+    @media (max-width: 639px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
     .safe-bottom-float {
       bottom: calc(1.25rem + env(safe-area-inset-bottom));
     }
@@ -294,7 +314,7 @@
         </svg>
       </button>
 
-      <div id="add-task-panel" class="hidden border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
+      <div id="add-task-panel" class="hidden overflow-hidden border-t border-slate-100 p-4 dark:border-slate-800 sm:p-5">
       <form id="routine-form" class="flex flex-col gap-3" novalidate>
         <div>
           <label for="routine-title" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
@@ -310,24 +330,24 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
+          <div class="min-w-0">
             <label for="routine-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
               Due Date
             </label>
             <input
               id="routine-date"
               type="date"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+              class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
             />
           </div>
-          <div>
+          <div class="min-w-0">
             <label for="routine-time" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
               Reminder Time <span class="font-normal text-slate-400 dark:text-slate-500">(optional)</span>
             </label>
             <input
               id="routine-time"
               type="time"
-              class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
+              class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100"
             />
           </div>
         </div>
@@ -462,7 +482,7 @@
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
             Saved
           </span>
-          <span id="sort-hint" class="hidden text-xs text-slate-400 dark:text-slate-500 sm:inline">· By urgency</span>
+          <span id="sort-hint" class="hidden text-xs text-slate-400 dark:text-slate-500 sm:inline">· By date, then urgency</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -488,9 +508,9 @@
           <button
             id="clear-completed-btn"
             type="button"
-            class="hidden rounded-xl bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 transition hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-500/30 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800 dark:hover:bg-rose-900/60"
+            class="hidden rounded-xl bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200 transition hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800 dark:hover:bg-indigo-900/60"
           >
-            Clear completed
+            Archive completed
           </button>
         </div>
       </div>
@@ -574,6 +594,78 @@
       </button>
       <div id="consistency-panel" class="hidden border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-800 sm:px-5">
         <div id="consistency-grid" class="grid grid-cols-7 items-end gap-1.5 sm:gap-2"></div>
+      </div>
+    </section>
+
+    <!-- 5c. Collapsible Permanent Archive with Age-Based Cleanup & Pinning -->
+    <section
+      aria-label="Archived tasks"
+      class="mt-4 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800"
+    >
+      <button
+        id="toggle-archive-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="archive-panel"
+        class="flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition hover:bg-slate-50/80 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500/30 dark:hover:bg-slate-800/60 sm:px-5"
+      >
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+            Archived Tasks
+          </h2>
+          <span
+            id="archive-count-badge"
+            class="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700"
+          >
+            0 archived
+          </span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-400 dark:text-slate-500">Permanent</span>
+          <svg
+            id="toggle-archive-chevron"
+            class="h-4 w-4 text-slate-400 transition-transform duration-200 dark:text-slate-500"
+            viewBox="0 0 20 20"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+          </svg>
+        </div>
+      </button>
+      <div id="archive-panel" class="hidden border-t border-slate-100 px-4 pb-4 pt-3 dark:border-slate-800 sm:px-5">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <p class="text-[11px] text-slate-400 dark:text-slate-500">
+            Saved permanently in Firebase. Pin any item to protect it from age cleanups.
+          </p>
+          <div id="archive-cleanup-bar" class="hidden flex-wrap items-center gap-1.5">
+            <select
+              id="archive-cleanup-age"
+              aria-label="Choose archive age to clear"
+              class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            >
+              <option value="90">&gt; 3 months</option>
+              <option value="180">&gt; 6 months</option>
+              <option value="270">&gt; 9 months</option>
+              <option value="365" selected>&gt; 12 months</option>
+              <option value="545">&gt; 18 months</option>
+              <option value="730">&gt; 24 months</option>
+              <option value="0">All unpinned</option>
+            </select>
+            <button
+              id="archive-cleanup-btn"
+              type="button"
+              disabled
+              class="shrink-0 rounded-lg bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-rose-950/60 dark:text-rose-300 dark:ring-rose-800"
+            >
+              Clear (0)
+            </button>
+          </div>
+        </div>
+        <ul id="archive-list" class="divide-y divide-slate-100 dark:divide-slate-800"></ul>
+        <p id="archive-empty" class="py-3 text-center text-xs text-slate-400 dark:text-slate-500">
+          No archived tasks yet.
+        </p>
       </div>
     </section>
 
@@ -889,6 +981,8 @@
     // Future upgrade: swap loadRoutines() and saveRoutines() below to use Firebase Firestore.
     const STORAGE_KEY = 'daily_routine_tracker_data';
     const HISTORY_STORAGE_KEY = 'daily_routine_tracker_history';
+    const ARCHIVE_STORAGE_KEY = 'daily_routine_tracker_archive';
+    const DAY_MS = 24 * 60 * 60 * 1000;
     const todayISO = getOffsetDateISO(0);
     const tomorrowISO = getOffsetDateISO(1);
 
@@ -959,6 +1053,42 @@
     }
 
     let completionHistory = loadCompletionHistory();
+
+    function pruneArchivedTasks(list) {
+      if (!Array.isArray(list)) return [];
+      const now = Date.now();
+      return list
+        .filter((item) => item && typeof item === 'object')
+        .map((item, idx) => {
+          const archivedAt = Number(item.archivedAt) || now;
+          return { ...migrateItem(item, idx), archivedAt, pinned: Boolean(item.pinned) };
+        })
+        .sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+          return b.archivedAt - a.archivedAt;
+        });
+    }
+
+    function loadArchivedTasks() {
+      try {
+        const raw = localStorage.getItem(ARCHIVE_STORAGE_KEY);
+        if (!raw) return [];
+        return pruneArchivedTasks(JSON.parse(raw));
+      } catch (err) {
+        return [];
+      }
+    }
+
+    let archivedTasks = loadArchivedTasks();
+
+    function saveArchivedTasks() {
+      archivedTasks = pruneArchivedTasks(archivedTasks);
+      try {
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(archivedTasks));
+      } catch (err) {
+        // Ignore storage write errors in restricted contexts
+      }
+    }
 
     function saveCompletionHistory() {
       completionHistory = pruneHistory(completionHistory);
@@ -1128,6 +1258,15 @@
     const consistencyPanel = document.getElementById('consistency-panel');
     const consistencyGrid = document.getElementById('consistency-grid');
     const consistencyTotalBadge = document.getElementById('consistency-total-badge');
+    const toggleArchiveBtn = document.getElementById('toggle-archive-btn');
+    const toggleArchiveChevron = document.getElementById('toggle-archive-chevron');
+    const archivePanel = document.getElementById('archive-panel');
+    const archiveCountBadge = document.getElementById('archive-count-badge');
+    const archiveList = document.getElementById('archive-list');
+    const archiveEmpty = document.getElementById('archive-empty');
+    const archiveCleanupBar = document.getElementById('archive-cleanup-bar');
+    const archiveCleanupAge = document.getElementById('archive-cleanup-age');
+    const archiveCleanupBtn = document.getElementById('archive-cleanup-btn');
     const aiPlanBtn = document.getElementById('ai-plan-btn');
     const aiAnswerBox = document.getElementById('ai-answer-box');
     const aiAnswerText = document.getElementById('ai-answer-text');
@@ -1483,11 +1622,99 @@
       if (!clearCompletedBtn) return;
       const doneCount = routines.filter((r) => !isRepeating(r) && r.completed).length;
       if (doneCount > 0) {
-        clearCompletedBtn.textContent = `Clear completed (${doneCount})`;
+        clearCompletedBtn.textContent = `Archive completed (${doneCount})`;
         clearCompletedBtn.classList.remove('hidden');
       } else {
         clearCompletedBtn.classList.add('hidden');
       }
+    }
+
+    function getArchiveCleanupMatches() {
+      const days = Number(archiveCleanupAge ? archiveCleanupAge.value : 365);
+      const now = Date.now();
+      return archivedTasks.filter((item) => {
+        if (item.pinned) return false;
+        if (days === 0) return true;
+        return now - item.archivedAt >= days * DAY_MS;
+      });
+    }
+
+    function updateArchiveCleanupButton() {
+      if (!archiveCleanupBtn) return;
+      const matchCount = getArchiveCleanupMatches().length;
+      archiveCleanupBtn.textContent = `Clear (${matchCount})`;
+      archiveCleanupBtn.disabled = matchCount === 0;
+    }
+
+    function renderArchiveList() {
+      if (!archiveList || !archiveCountBadge || !archiveEmpty || !archiveCleanupBar) return;
+      archivedTasks = pruneArchivedTasks(archivedTasks);
+      const count = archivedTasks.length;
+      const pinnedCount = archivedTasks.filter((a) => a.pinned).length;
+      archiveCountBadge.textContent = pinnedCount > 0 ? `${count} archived · ${pinnedCount} pinned` : `${count} archived`;
+      archiveCleanupBar.classList.toggle('hidden', count === 0);
+      archiveCleanupBar.classList.toggle('flex', count > 0);
+      archiveEmpty.classList.toggle('hidden', count > 0);
+      updateArchiveCleanupButton();
+      if (count === 0) {
+        archiveList.innerHTML = '';
+        return;
+      }
+      const now = Date.now();
+      archiveList.innerHTML = archivedTasks
+        .map((item, idx) => {
+          const catMeta = getCategoryMeta(item.category);
+          const ageDays = Math.max(0, Math.floor((now - item.archivedAt) / DAY_MS));
+          const ageLabel = ageDays === 0 ? 'today' : ageDays < 30 ? `${ageDays}d ago` : `${Math.floor(ageDays / 30)}mo ago`;
+          const archivedDateStr = new Date(item.archivedAt).toLocaleDateString(undefined, {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          });
+          const pinBtnClass = item.pinned
+            ? 'bg-amber-50 text-amber-700 ring-amber-200 hover:bg-amber-100 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800'
+            : 'bg-slate-100 text-slate-500 ring-slate-200 hover:bg-amber-50 hover:text-amber-700 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700 dark:hover:bg-amber-950/50 dark:hover:text-amber-300';
+          return `
+            <li class="flex items-center justify-between gap-2 py-2.5" data-archive-idx="${idx}">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="text-xs font-medium text-slate-600 line-through dark:text-slate-300 break-words">${escapeHTML(item.title)}</p>
+                  <span class="inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${catMeta.badgeClass}">${catMeta.label}</span>
+                  ${item.pinned ? '<span class="inline-flex items-center rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800">Kept forever</span>' : ''}
+                </div>
+                <p class="mt-0.5 text-[11px] text-slate-400 dark:text-slate-500">
+                  Archived ${escapeHTML(archivedDateStr)} (${escapeHTML(ageLabel)})
+                </p>
+              </div>
+              <div class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  class="pin-archive-btn rounded-lg px-2 py-1 text-[11px] font-semibold ring-1 ring-inset transition ${pinBtnClass}"
+                  title="${item.pinned ? 'Unpin from permanent keep' : 'Keep permanently (protect from age cleanups)'}"
+                >
+                  ${item.pinned ? 'Pinned' : 'Keep'}
+                </button>
+                <button
+                  type="button"
+                  class="restore-archive-btn rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                >
+                  Restore
+                </button>
+                <button
+                  type="button"
+                  class="delete-archive-btn inline-flex h-6 w-6 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950 dark:hover:text-rose-400"
+                  aria-label="Permanently delete ${escapeHTML(item.title)}"
+                  title="Delete permanently"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                    <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
+                  </svg>
+                </button>
+              </div>
+            </li>
+          `;
+        })
+        .join('');
     }
 
     function renderWeeklyView() {
@@ -1636,17 +1863,21 @@
       renderFilterTabs();
       renderTagFilterBar();
       updateClearCompletedBtn();
+      renderArchiveList();
 
       const sorted = [...routines].sort((a, b) => {
-        const statusA = getDueStatus(a);
-        const statusB = getDueStatus(b);
-        if (statusA.priority !== statusB.priority) {
-          return statusA.priority - statusB.priority;
-        }
+        const doneA = getDueStatus(a).key === 'done' ? 1 : 0;
+        const doneB = getDueStatus(b).key === 'done' ? 1 : 0;
+        if (doneA !== doneB) return doneA - doneB;
+
+        const dateCmp = (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+        if (dateCmp !== 0) return dateCmp;
+
         const pA = getPriorityMeta(a.priority).rank;
         const pB = getPriorityMeta(b.priority).rank;
         if (pA !== pB) return pA - pB;
-        return (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99');
+
+        return (a.reminderTime || '99:99').localeCompare(b.reminderTime || '99:99');
       });
 
       let visible = sorted;
@@ -1746,13 +1977,13 @@
                       type="date"
                       name="dueDate"
                       value="${escapeHTML(item.dueDate || '')}"
-                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                     <input
                       type="time"
                       name="reminderTime"
                       value="${escapeHTML(item.reminderTime || '')}"
-                      class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                      class="block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     />
                   </div>
                   <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -2005,6 +2236,21 @@
                 ${quickRescheduleHTML}
               </div>
               <div class="flex shrink-0 items-center gap-1">
+                ${
+                  item.completed && !isRepeating(item)
+                    ? `<button
+                        type="button"
+                        class="archive-single-btn inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-amber-50 hover:text-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/30 dark:hover:bg-amber-950 dark:hover:text-amber-400"
+                        aria-label="Permanently archive ${escapeHTML(item.title)}"
+                        title="Archive &amp; pin permanently"
+                      >
+                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <path d="M2 3a1 1 0 00-1 1v1a1 1 0 001 1h16a1 1 0 001-1V4a1 1 0 00-1-1H2z" />
+                          <path fill-rule="evenodd" d="M2 7.5h16l-.811 7.71a2 2 0 01-1.99 1.79H4.802a2 2 0 01-1.99-1.79L2 7.5zM7 11a1 1 0 011-1h4a1 1 0 110 2H8a1 1 0 01-1-1z" clip-rule="evenodd" />
+                        </svg>
+                      </button>`
+                    : ''
+                }
                 ${icsBtnHTML}
                 <button
                   type="button"
@@ -2221,24 +2467,127 @@
     });
 
     clearCompletedBtn.addEventListener('click', () => {
-      const removed = routines.filter((r) => !isRepeating(r) && r.completed);
-      if (removed.length === 0) return;
+      const toArchive = routines.filter((r) => !isRepeating(r) && r.completed);
+      if (toArchive.length === 0) return;
       const previousRoutines = routines.map((r) => ({
         ...r,
         subtasks: (r.subtasks || []).map((s) => ({ ...s }))
       }));
+      const previousArchive = archivedTasks.map((a) => ({
+        ...a,
+        subtasks: (a.subtasks || []).map((s) => ({ ...s }))
+      }));
+      const now = Date.now();
+      const newlyArchived = toArchive.map((r) => ({
+        ...r,
+        subtasks: (r.subtasks || []).map((s) => ({ ...s })),
+        archivedAt: now
+      }));
+      archivedTasks = pruneArchivedTasks([...newlyArchived, ...archivedTasks]);
       routines = routines.filter((r) => isRepeating(r) || !r.completed);
+      saveArchivedTasks();
       saveRoutines();
       render();
       showToast(
-        `Cleared ${removed.length} completed ${removed.length === 1 ? 'task' : 'tasks'}.`,
+        `Archived ${toArchive.length} completed ${toArchive.length === 1 ? 'task' : 'tasks'}.`,
         () => {
           routines = previousRoutines;
+          archivedTasks = previousArchive;
+          saveArchivedTasks();
           saveRoutines();
           render();
         }
       );
     });
+
+    if (toggleArchiveBtn && archivePanel && toggleArchiveChevron) {
+      toggleArchiveBtn.addEventListener('click', () => {
+        const willExpand = archivePanel.classList.contains('hidden');
+        archivePanel.classList.toggle('hidden', !willExpand);
+        toggleArchiveBtn.setAttribute('aria-expanded', String(willExpand));
+        toggleArchiveChevron.classList.toggle('rotate-180', willExpand);
+      });
+    }
+
+    if (archiveList) {
+      archiveList.addEventListener('click', (event) => {
+        const li = event.target.closest('li[data-archive-idx]');
+        if (!li) return;
+        const idx = Number(li.dataset.archiveIdx);
+        const item = archivedTasks[idx];
+        if (!item) return;
+
+        if (event.target.closest('.pin-archive-btn')) {
+          item.pinned = !item.pinned;
+          saveArchivedTasks();
+          saveRoutines();
+          render();
+          showToast(
+            item.pinned
+              ? `Pinned "${item.title}" permanently (protected from age cleanups).`
+              : `Unpinned "${item.title}".`
+          );
+          return;
+        }
+
+        if (event.target.closest('.restore-archive-btn')) {
+          const restored = migrateItem({ ...item, id: nextId++, completed: false }, routines.length);
+          archivedTasks.splice(idx, 1);
+          routines.unshift(restored);
+          saveArchivedTasks();
+          saveRoutines();
+          render();
+          showToast(`Restored "${restored.title}" to your active tasks.`);
+          return;
+        }
+
+        if (event.target.closest('.delete-archive-btn')) {
+          const removedItem = { ...item };
+          archivedTasks.splice(idx, 1);
+          saveArchivedTasks();
+          saveRoutines();
+          render();
+          showToast(`Permanently deleted "${removedItem.title}".`, () => {
+            archivedTasks.splice(idx, 0, removedItem);
+            saveArchivedTasks();
+            saveRoutines();
+            render();
+          });
+        }
+      });
+    }
+
+    if (archiveCleanupAge) {
+      archiveCleanupAge.addEventListener('change', updateArchiveCleanupButton);
+    }
+
+    if (archiveCleanupBtn) {
+      archiveCleanupBtn.addEventListener('click', () => {
+        const matches = getArchiveCleanupMatches();
+        if (matches.length === 0) return;
+        const previousArchive = archivedTasks.map((a) => ({
+          ...a,
+          subtasks: (a.subtasks || []).map((s) => ({ ...s }))
+        }));
+        const matchSet = new Set(matches);
+        archivedTasks = archivedTasks.filter((item) => !matchSet.has(item));
+        saveArchivedTasks();
+        saveRoutines();
+        render();
+        const label = archiveCleanupAge && archiveCleanupAge.selectedOptions[0]
+          ? archiveCleanupAge.selectedOptions[0].textContent
+          : 'matching';
+        showToast(
+          `Cleared ${matches.length} archived ${matches.length === 1 ? 'task' : 'tasks'} (${label}). Pinned items kept.`,
+          () => {
+            archivedTasks = previousArchive;
+            saveArchivedTasks();
+            saveRoutines();
+            render();
+          }
+        );
+      });
+    }
 
     routineForm.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -2334,6 +2683,32 @@
       const li = event.target.closest('li[data-id]');
       if (!li) return;
       const id = Number(li.dataset.id);
+
+      if (event.target.closest('.archive-single-btn')) {
+        const idx = routines.findIndex((r) => r.id === id);
+        if (idx === -1) return;
+        const target = routines[idx];
+        const archivedEntry = {
+          ...target,
+          subtasks: (target.subtasks || []).map((s) => ({ ...s })),
+          archivedAt: Date.now(),
+          pinned: true
+        };
+        routines.splice(idx, 1);
+        archivedTasks = pruneArchivedTasks([archivedEntry, ...archivedTasks]);
+        saveArchivedTasks();
+        saveRoutines();
+        render();
+        showToast(`Permanently archived & pinned "${target.title}".`, () => {
+          const aIdx = archivedTasks.findIndex((a) => a.archivedAt === archivedEntry.archivedAt && a.title === archivedEntry.title);
+          if (aIdx !== -1) archivedTasks.splice(aIdx, 1);
+          routines.splice(idx, 0, target);
+          saveArchivedTasks();
+          saveRoutines();
+          render();
+        });
+        return;
+      }
 
       if (event.target.closest('.ics-btn')) {
         const target = routines.find((r) => r.id === id);
@@ -2564,9 +2939,11 @@
         try {
           setCloudUI('syncing', `Syncing ${cloudUser.email || 'account'}...`);
           const userDocRef = firebaseMods.doc(firebaseDb, 'users', cloudUser.uid, 'tdl', 'tasks');
+          archivedTasks = pruneArchivedTasks(archivedTasks);
           await firebaseMods.setDoc(userDocRef, {
             tasks: routines,
             completionHistory,
+            archivedTasks,
             updatedAt: Date.now()
           }, { merge: true });
           setCloudUI('synced', `Synced · ${cloudUser.email || cloudUser.displayName || 'Google'}`);
@@ -2633,11 +3010,22 @@
           completionHistory = pruneHistory(mergedHist);
           saveCompletionHistory();
         }
+        if (Array.isArray(snapData.archivedTasks)) {
+          const byKey = new Map();
+          for (const item of pruneArchivedTasks([...snapData.archivedTasks, ...archivedTasks])) {
+            const key = `${item.title.toLowerCase()}::${item.archivedAt}`;
+            if (!byKey.has(key)) byKey.set(key, item);
+          }
+          archivedTasks = pruneArchivedTasks(Array.from(byKey.values()));
+          saveArchivedTasks();
+        }
 
         if (cloudTasks.length === 0 && routines.length > 0) {
+          archivedTasks = pruneArchivedTasks(archivedTasks);
           await firebaseMods.setDoc(userDocRef, {
             tasks: routines,
             completionHistory,
+            archivedTasks,
             updatedAt: Date.now()
           }, { merge: true });
           showToast(`Synced ${routines.length} existing ${routines.length === 1 ? 'task' : 'tasks'} to Firebase.`);
@@ -2674,6 +3062,14 @@
             if (JSON.stringify(incomingHist) !== JSON.stringify(completionHistory)) {
               completionHistory = incomingHist;
               saveCompletionHistory();
+              changed = true;
+            }
+          }
+          if (Array.isArray(data.archivedTasks)) {
+            const incomingArchive = pruneArchivedTasks(data.archivedTasks);
+            if (JSON.stringify(incomingArchive) !== JSON.stringify(archivedTasks)) {
+              archivedTasks = incomingArchive;
+              saveArchivedTasks();
               changed = true;
             }
           }
